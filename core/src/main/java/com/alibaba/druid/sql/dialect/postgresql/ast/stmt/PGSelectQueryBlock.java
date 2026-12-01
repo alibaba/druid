@@ -100,6 +100,24 @@ public class PGSelectQueryBlock extends SQLSelectQueryBlock implements PGSQLObje
         this.distinctOn = distinctOn;
     }
 
+    @Override
+    public PGSelectQueryBlock clone() {
+        PGSelectQueryBlock copy = new PGSelectQueryBlock();
+        copy.setDbType(getDbType());
+        super.cloneTo(copy);
+        if (distinctOn == null) {
+            copy.distinctOn = null;
+        } else {
+            for (SQLExpr expr : distinctOn) {
+                copy.distinctOn.add(expr.clone());
+            }
+        }
+        copy.intoOption = intoOption;
+        copy.fetch = fetch == null ? null : fetch.clone();
+        copy.forClause = forClause == null ? null : forClause.clone();
+        return copy;
+    }
+
     public static class FetchClause extends PGSQLObjectImpl {
         public static enum Option {
             FIRST, NEXT
@@ -107,6 +125,7 @@ public class PGSelectQueryBlock extends SQLSelectQueryBlock implements PGSQLObje
 
         private Option option;
         private SQLExpr count;
+        private boolean withTies;
 
         public Option getOption() {
             return option;
@@ -122,6 +141,23 @@ public class PGSelectQueryBlock extends SQLSelectQueryBlock implements PGSQLObje
 
         public void setCount(SQLExpr count) {
             this.count = count;
+        }
+
+        public boolean isWithTies() {
+            return withTies;
+        }
+
+        public void setWithTies(boolean withTies) {
+            this.withTies = withTies;
+        }
+
+        @Override
+        public FetchClause clone() {
+            FetchClause copy = new FetchClause();
+            copy.option = option;
+            copy.count = count == null ? null : count.clone();
+            copy.withTies = withTies;
+            return copy;
         }
 
         @Override
@@ -174,6 +210,18 @@ public class PGSelectQueryBlock extends SQLSelectQueryBlock implements PGSQLObje
 
         public void setSkipLocked(boolean skipLocked) {
             this.skipLocked = skipLocked;
+        }
+
+        @Override
+        public ForClause clone() {
+            ForClause copy = new ForClause();
+            copy.option = option;
+            copy.noWait = noWait;
+            copy.skipLocked = skipLocked;
+            for (SQLExpr expr : of) {
+                copy.of.add(expr.clone());
+            }
+            return copy;
         }
 
         @Override

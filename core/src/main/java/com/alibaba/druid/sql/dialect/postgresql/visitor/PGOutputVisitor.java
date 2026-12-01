@@ -65,8 +65,16 @@ public class PGOutputVisitor extends SQLASTOutputVisitor implements PGASTVisitor
         } else if (FetchClause.Option.NEXT.equals(x.getOption())) {
             print0(ucase ? "NEXT " : "next ");
         }
-        x.getCount().accept(this);
-        print0(ucase ? " ROWS ONLY" : " rows only");
+        if (x.getCount() != null) {
+            x.getCount().accept(this);
+            print(' ');
+        }
+        print0(ucase ? "ROWS" : "rows");
+        if (x.isWithTies()) {
+            print0(ucase ? " WITH TIES" : " with ties");
+        } else {
+            print0(ucase ? " ONLY" : " only");
+        }
         return false;
     }
 

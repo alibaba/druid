@@ -180,8 +180,9 @@ public class PGSelectParser extends SQLSelectParser {
                 throw new ParserException("expect 'FIRST' or 'NEXT'. " + lexer.info());
             }
             lexer.nextToken();
-            SQLExpr count = expr();
-            fetch.setCount(count);
+            if (lexer.token() != Token.ROW && lexer.token() != Token.ROWS) {
+                fetch.setCount(expr());
+            }
 
             if (lexer.token() == Token.ROW || lexer.token() == Token.ROWS) {
                 lexer.nextToken();
@@ -191,8 +192,12 @@ public class PGSelectParser extends SQLSelectParser {
 
             if (lexer.token() == Token.ONLY) {
                 lexer.nextToken();
+            } else if (lexer.token() == Token.WITH) {
+                lexer.nextToken();
+                acceptIdentifier("TIES");
+                fetch.setWithTies(true);
             } else {
-                throw new ParserException("expect 'ONLY'. " + lexer.info());
+                throw new ParserException("expect 'ONLY' or 'WITH TIES'. " + lexer.info());
             }
 
             queryBlock.setFetch(fetch);
