@@ -1,0 +1,21 @@
+select id, score from rankings order by score desc fetch first 3 rows with ties;
+--------------------
+SELECT id, score
+FROM rankings
+ORDER BY score DESC
+FETCH FIRST 3 ROWS WITH TIES;
+------------------------------------------------------------------------------------------------------------------------
+select id, score from rankings order by score desc offset 2 rows fetch next row with ties;
+--------------------
+SELECT id, score
+FROM rankings
+ORDER BY score DESC
+OFFSET 2
+FETCH NEXT ROWS WITH TIES;
+------------------------------------------------------------------------------------------------------------------------
+select id from rankings order by id fetch first row only;
+--------------------
+SELECT id
+FROM rankings
+ORDER BY id
+FETCH FIRST ROWS ONLY;
