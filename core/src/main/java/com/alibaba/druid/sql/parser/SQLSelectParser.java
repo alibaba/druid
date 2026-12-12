@@ -928,12 +928,15 @@ public class SQLSelectParser extends SQLParser {
             }
 
             boolean previousWasComma = true;
+            boolean afterRewrite = false;
             for (; ; ) {
                 List<String> comments = null;
                 if (lexer.hasComment()) {
                     comments = lexer.readAndResetComments();
                 }
-                SQLExpr item = parseGroupByItem();
+                SQLExpr item = afterRewrite && lexer.identifierEquals(FnvHash.Constants.ROLLUP)
+                        ? exprParser.expr()
+                        : parseGroupByItem();
                 if (comments != null) {
                     item.addBeforeComment(comments);
                 }
@@ -941,40 +944,38 @@ public class SQLSelectParser extends SQLParser {
                     ((SQLGroupingSetExpr) item).setHasPrefixComma(false);
                 }
 
-                item.setParent(groupBy);
                 groupBy.addItem(item);
 
-                if (lexer.token == Token.COMMA) {
-                    int line = lexer.line;
-                    lexer.nextToken();
-
-                    if (lexer.hasComment()
-                            && lexer.isKeepComments()
-                            && lexer.getComments().size() == 1
-                            && lexer.getComments().get(0).startsWith("--")
-                            && lexer.line == line + 1) {
+                if (lexer.token != Token.COMMA) {
+                    if (lexer.identifierEquals(FnvHash.Constants.GROUPING)) {
+                        previousWasComma = false;
+                        continue;
+                    }
+                    if (!groupBy.isWithRollUp() && !groupBy.isWithCube()) {
+                        break;
+                    }
+                    accept(Token.RPAREN);
+                    if (lexer.token != Token.COMMA || !dialectFeatureEnabled(RewriteGroupByCubeRollupToFunction)) {
+                        groupBy.setParen(true);
+                        break;
+                    }
+                    item = rewriteCubeRollupToFunction(groupBy);
+                    afterRewrite = true;
+                    if (lexer.hasComment() && lexer.isKeepComments()) {
                         item.addAfterComment(lexer.readAndResetComments());
                     }
-                    previousWasComma = true;
-                    continue;
-                } else if (lexer.identifierEquals(FnvHash.Constants.GROUPING)) {
-                    previousWasComma = false;
-                    continue;
-                } else {
-                    break;
                 }
-            }
-            if (groupBy.isWithRollUp() || groupBy.isWithCube()) {
-                accept(Token.RPAREN);
-                groupBy.setParen(true);
 
-                // 支持 GROUP BY ROLLUP(a), b / CUBE(a), b 这类分组函数后跟更多分组项的形式：
-                // wrap 形式（withRollUp/withCube + paren）无法承载 ROLLUP/CUBE 之外的额外分组项，
-                // 故统一重写为函数式分组项（SQLMethodInvokeExpr），所有方言一致处理。
-                if (lexer.token == Token.COMMA) {
-                    lexer.nextToken();
-                    rewriteCubeRollupToFunction(groupBy);
+                int line = lexer.line;
+                lexer.nextToken();
+                if (lexer.hasComment()
+                        && lexer.isKeepComments()
+                        && lexer.getComments().size() == 1
+                        && lexer.getComments().get(0).startsWith("--")
+                        && lexer.line == line + 1) {
+                    item.addAfterComment(lexer.readAndResetComments());
                 }
+                previousWasComma = true;
             }
 
             if (lexer.token == (Token.HAVING)) {
@@ -1041,26 +1042,14 @@ public class SQLSelectParser extends SQLParser {
         }
     }
 
-    /**
-     * 将已解析的 ROLLUP/CUBE 分组项重写为函数式分组项（SQLMethodInvokeExpr），
-     * 并继续解析其后逗号分隔的更多分组项。
-     * 例如 GROUP BY ROLLUP(a), b 中，ROLLUP(a) 先以 withRollUp 标志解析，
-     * 此处将其重组为 ROLLUP(a) 函数调用，再续解析 ", b"。
-     */
-    private void rewriteCubeRollupToFunction(SQLSelectGroupByClause groupBy) {
+    private SQLMethodInvokeExpr rewriteCubeRollupToFunction(SQLSelectGroupByClause groupBy) {
         SQLMethodInvokeExpr func = new SQLMethodInvokeExpr(groupBy.isWithCube() ? "CUBE" : "ROLLUP");
-        func.getArguments().addAll(groupBy.getItems());
-        for (SQLExpr arg : func.getArguments()) {
-            arg.setParent(func);
-        }
+        func.addArguments(groupBy.getItems());
         groupBy.getItems().clear();
         groupBy.setWithCube(false);
         groupBy.setWithRollUp(false);
-        // withRollUp/withCube 已清零，paren 标志不再有意义，统一置 false 以保证
-        // 不同方言解析同一 SQL 得到结构一致的 AST（equals/hashCode 不分叉）。
-        groupBy.setParen(false);
         groupBy.addItem(func);
-        this.exprParser.exprList(groupBy.getItems(), groupBy);
+        return func;
     }
 
     protected void parseOrderByWith(SQLSelectGroupByClause groupBy, SQLSelectQueryBlock queryBlock) {

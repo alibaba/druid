@@ -32,6 +32,7 @@ public class PGLexer extends Lexer {
     public static final DialectFeature PG_FEATURE = new DialectFeature(
             Arrays.asList(
                     ScanVariableGreaterThan,
+                    RewriteGroupByCubeRollupToFunction,
                     SQLDateExpr,
                     ParseStatementListWhen
             ),
