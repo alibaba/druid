@@ -15,7 +15,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class Issue6324 {
-
     @ParameterizedTest
     @EnumSource(value = DbType.class, names = { "oracle", "oceanbase_oracle", "polardb2" })
     public void segmentAsColumnAlias(DbType dbType) {
