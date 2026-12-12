@@ -209,6 +209,8 @@ expr()
 - `parseTableSource()`: 解析表源（含 JOIN）
 - `parseFrom()` / `parseWhere()` / `parseGroupBy()`
 
+PostgreSQL 和 ODPS 启用 `RewriteGroupByCubeRollupToFunction`。以 `GROUP BY ROLLUP(a), b` 为例，`parseGroupBy()` 将 `ROLLUP(a)` 和 `b` 解析为两个独立的分组项。单独的 `ROLLUP(a, b)` 仍使用分组子句上的标志。此规则也适用于 `CUBE`。
+
 #### 3.2.5 方言 Parser 继承体系
 
 以 MySQL 为例：

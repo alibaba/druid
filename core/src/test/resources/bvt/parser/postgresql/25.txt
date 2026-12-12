@@ -1,0 +1,9 @@
+SELECT dis_dept_code, COUNT(*) FILTER (WHERE if_surg_flag = 0)
+FROM dwd_inp_fact_discharge_reg
+GROUP BY rollup(dis_dept_code), dis_date
+ORDER BY dis_date
+--------------------
+SELECT dis_dept_code, COUNT(*) FILTER (WHERE if_surg_flag = 0)
+FROM dwd_inp_fact_discharge_reg
+GROUP BY ROLLUP(dis_dept_code), dis_date
+ORDER BY dis_date
