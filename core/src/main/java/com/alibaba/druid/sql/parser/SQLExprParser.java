@@ -6115,6 +6115,7 @@ public class SQLExprParser extends SQLParser {
         } else {
             switch (lexer.token) {
                 case FULL:
+                case SEGMENT:
                 case TABLESPACE:
                     alias = lexer.stringVal();
                     lexer.nextToken();

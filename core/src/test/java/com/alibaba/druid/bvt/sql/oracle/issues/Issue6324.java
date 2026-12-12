@@ -2,44 +2,53 @@ package com.alibaba.druid.bvt.sql.oracle.issues;
 
 import com.alibaba.druid.DbType;
 import com.alibaba.druid.sql.SQLUtils;
-import com.alibaba.druid.sql.ast.SQLStatement;
-import com.alibaba.druid.sql.ast.statement.SQLSelectQueryBlock;
 import com.alibaba.druid.sql.ast.statement.SQLSelectStatement;
-import com.alibaba.druid.sql.parser.SQLParserUtils;
-import com.alibaba.druid.sql.parser.SQLStatementParser;
+import com.alibaba.druid.sql.dialect.oracle.ast.stmt.OracleCreateTableStatement;
+import com.alibaba.druid.sql.dialect.oracle.ast.stmt.OracleCreateTableStatement.DeferredSegmentCreation;
+import com.alibaba.druid.sql.parser.ParserException;
 import org.junit.jupiter.api.Test;
-
-import java.util.List;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
-/**
- * Oracle 将 SEGMENT 用作列别名的解析测试。
- *
- * @see <a href="https://github.com/alibaba/druid/issues/6324">issue #6324</a>
- */
 public class Issue6324 {
-    @Test
-    public void segmentAsColumnAlias() {
-        String sql = "SELECT bill_segment segment FROM t_billsas";
-        SQLStatementParser parser = SQLParserUtils.createSQLStatementParser(sql, DbType.oracle);
-        List<SQLStatement> stmts = parser.parseStatementList();
-        assertEquals(1, stmts.size());
 
-        SQLSelectQueryBlock queryBlock = (SQLSelectQueryBlock) ((SQLSelectStatement) stmts.get(0)).getSelect().getQuery();
-        assertEquals("segment", queryBlock.getSelectList().get(0).getAlias());
+    @ParameterizedTest
+    @EnumSource(value = DbType.class, names = { "oracle", "oceanbase_oracle", "polardb2" })
+    public void segmentAsColumnAlias(DbType dbType) {
+        String sql = "select bill_segment segment from t_billsas";
+        SQLSelectStatement stmt = (SQLSelectStatement) SQLUtils.parseSingleStatement(sql, dbType);
+        assertEquals("segment", stmt.getSelect().getQueryBlock().getSelectItem(0).getAlias());
 
-        String out = SQLUtils.toSQLString(stmts.get(0), DbType.oracle);
-        assertTrue(out.contains("AS segment"), () -> "round-trip 应保留别名 segment: " + out);
+        String formatted = SQLUtils.toSQLString(stmt, dbType);
+        assertEquals("SELECT bill_segment AS segment\nFROM t_billsas", formatted);
+        SQLSelectStatement reparsed = (SQLSelectStatement) SQLUtils.parseSingleStatement(formatted, dbType);
+        assertEquals("segment", reparsed.getSelect().getQueryBlock().getSelectItem(0).getAlias());
     }
 
     @Test
-    public void segmentInStorageClauseUnaffected() {
-        // SEGMENT 作为 storage 子句关键字（非别名）的解析路径不受影响
-        String sql = "CREATE TABLE t_billsas (id NUMBER) SEGMENT CREATION IMMEDIATE";
-        SQLStatementParser parser = SQLParserUtils.createSQLStatementParser(sql, DbType.oracle);
-        List<SQLStatement> stmts = parser.parseStatementList();
-        assertEquals(1, stmts.size());
+    public void segmentBeforeComma() {
+        String sql = "select b.bill_segment Segment, b.id from t_billsas b";
+        SQLSelectStatement stmt = (SQLSelectStatement) SQLUtils.parseSingleStatement(sql, DbType.oracle);
+        assertEquals("Segment", stmt.getSelect().getQueryBlock().getSelectItem(0).getAlias());
+        assertEquals("SELECT b.bill_segment AS Segment, b.id\nFROM t_billsas b", stmt.toString());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "KEY", "INTERVAL", "CONSTRAINT" })
+    public void rejectSecondAlias(String keyword) {
+        String sql = "select bill_segment segment " + keyword + " from t_billsas";
+        assertThrows(ParserException.class, () -> SQLUtils.parseSingleStatement(sql, DbType.oracle));
+    }
+
+    @ParameterizedTest
+    @EnumSource(DeferredSegmentCreation.class)
+    public void segmentCreationClause(DeferredSegmentCreation mode) {
+        String sql = "CREATE TABLE t_billsas (id NUMBER) SEGMENT CREATION " + mode;
+        OracleCreateTableStatement ddl = (OracleCreateTableStatement) SQLUtils.parseSingleStatement(sql, DbType.oracle);
+        assertEquals(mode, ddl.getDeferredSegmentCreation());
     }
 }
