@@ -563,6 +563,14 @@ public class PGSQLStatementParser extends SQLStatementParser {
             return parseCreateExtension();
         }
 
+        if (lexer.nextIfIdentifier(LOCAL)) {
+            createOptionSkip();
+            if (lexer.token() == Token.TABLE) {
+                lexer.reset(mark);
+                return parseCreateTable();
+            }
+        }
+
         lexer.reset(mark);
         return super.parseCreate();
     }

@@ -1,0 +1,11 @@
+CREATE TEMP TABLE IF NOT EXISTS temp AS SELECT 1 AS id
+--------------------
+CREATE TEMPORARY TABLE IF NOT EXISTS temp
+AS
+SELECT 1 AS id
+------------------------------------------------------------------------------------------------------------------------
+CREATE TABLE temp (temporary INT)
+--------------------
+CREATE TABLE temp (
+	temporary INT
+)
