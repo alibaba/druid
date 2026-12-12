@@ -2,44 +2,43 @@ package com.alibaba.druid.bvt.sql.doris.issues;
 
 import com.alibaba.druid.DbType;
 import com.alibaba.druid.sql.SQLUtils;
-import com.alibaba.druid.sql.ast.SQLStatement;
 import com.alibaba.druid.sql.ast.expr.SQLAllColumnExpr;
 import com.alibaba.druid.sql.ast.statement.SQLAssignItem;
 import com.alibaba.druid.sql.ast.statement.SQLInsertStatement;
-import com.alibaba.druid.sql.parser.SQLParserUtils;
-import com.alibaba.druid.sql.parser.SQLStatementParser;
+import com.alibaba.druid.sql.parser.ParserException;
 import org.junit.jupiter.api.Test;
-
-import java.util.List;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
-/**
- * Doris {@code INSERT OVERWRITE TABLE ... PARTITION(*)} 解析测试。
- *
- * @see <a href="https://github.com/alibaba/druid/issues/6350">issue #6350</a>
- */
 public class Issue6350 {
     @Test
     public void insertOverwritePartitionStar() {
-        String sql = "INSERT OVERWRITE TABLE t PARTITION(*) SELECT * FROM t";
-        SQLStatementParser parser = SQLParserUtils.createSQLStatementParser(sql, DbType.doris);
-        List<SQLStatement> stmts = parser.parseStatementList();
-        assertEquals(1, stmts.size());
+        String sql = "insert overwrite table t partition(*) select * from src";
+        SQLInsertStatement insert = assertInstanceOf(SQLInsertStatement.class,
+                SQLUtils.parseSingleStatement(sql, DbType.doris));
 
-        SQLInsertStatement insert = (SQLInsertStatement) stmts.get(0);
         assertEquals(1, insert.getPartitions().size());
-
-        // AST 级断言：PARTITION(*) 的 target 应为通配符节点 SQLAllColumnExpr，
-        // 而非依赖输出里是否含 "*"（SELECT * 也会满足后者，无法区分）。
         SQLAssignItem partition = insert.getPartitions().get(0);
-        assertInstanceOf(SQLAllColumnExpr.class, partition.getTarget(),
-                () -> "PARTITION(*) target 应为 SQLAllColumnExpr，实际为: "
-                        + partition.getTarget().getClass().getSimpleName());
+        assertInstanceOf(SQLAllColumnExpr.class, partition.getTarget());
+        assertNull(partition.getValue());
+        assertEquals("INSERT OVERWRITE TABLE t PARTITION (*)\nSELECT *\nFROM src", insert.toString());
+    }
 
-        // 输出级断言：锁定 round-trip 精确渲染，防止 visitor 层回归。
-        assertEquals("INSERT OVERWRITE TABLE t PARTITION (*)\nSELECT *\nFROM t",
-                SQLUtils.toSQLString(insert, DbType.doris));
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "doris     | INSERT OVERWRITE TABLE t PARTITION(*, p1) SELECT id FROM src",
+            "doris     | INSERT OVERWRITE TABLE t PARTITION(p1, *) SELECT id FROM src",
+            "doris     | INSERT INTO t PARTITION(*) SELECT id FROM src",
+            "doris     | UPSERT OVERWRITE TABLE t PARTITION(*) SELECT id FROM src",
+            "starrocks | INSERT OVERWRITE t PARTITION(*) SELECT id FROM src",
+            "oracle    | INSERT INTO t PARTITION(*) SELECT id FROM src"
+    })
+    public void rejectPartitionStarOutsideDorisOverwrite(DbType dbType, String sql) {
+        assertThrows(ParserException.class, () -> SQLUtils.parseSingleStatement(sql, dbType));
     }
 }
