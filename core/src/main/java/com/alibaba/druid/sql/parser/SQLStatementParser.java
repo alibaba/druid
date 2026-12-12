@@ -3876,21 +3876,7 @@ public class SQLStatementParser extends SQLParser {
         if (lexer.token == Token.PARTITION) {
             lexer.nextToken();
             accept(Token.LPAREN);
-            for (; ; ) {
-                SQLAssignItem ptExpr = new SQLAssignItem();
-                ptExpr.setTarget(this.exprParser.name());
-                if (lexer.token == Token.EQ || lexer.token == Token.EQEQ) {
-                    lexer.nextTokenValue();
-                    SQLExpr ptValue = this.exprParser.expr();
-                    ptExpr.setValue(ptValue);
-                }
-                insertStatement.addPartition(ptExpr);
-                if (!(lexer.token == (Token.COMMA))) {
-                    break;
-                } else {
-                    lexer.nextToken();
-                }
-            }
+            parseInsertPartitions(insertStatement);
             accept(Token.RPAREN);
         }
 
@@ -3930,6 +3916,18 @@ public class SQLStatementParser extends SQLParser {
         } else if (lexer.identifierEquals(FnvHash.Constants.VALUE)) {
             throw new ParserException("'values' expected, but 'value'. " + lexer.info());
         }
+    }
+
+    protected void parseInsertPartitions(SQLInsertInto insert) {
+        do {
+            SQLName name = exprParser.name();
+            SQLExpr value = null;
+            if (lexer.token == Token.EQ || lexer.token == Token.EQEQ) {
+                lexer.nextTokenValue();
+                value = exprParser.expr();
+            }
+            insert.addPartition(new SQLAssignItem(name, value));
+        } while (lexer.nextIf(Token.COMMA));
     }
 
     protected void parseInsertColumns(SQLInsertInto insert) {

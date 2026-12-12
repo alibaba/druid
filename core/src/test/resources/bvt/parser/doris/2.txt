@@ -11,3 +11,8 @@ from e
 INSERT OVERWRITE TABLE a.b PARTITION (p20210101)
 SELECT c, d
 FROM e
+------------------------------------------------------------------------------------------------------------------------
+insert overwrite table db.t partition (*) (id, v) values (1, 2)
+--------------------
+INSERT OVERWRITE TABLE db.t PARTITION (*) (id, v)
+VALUES (1, 2)
