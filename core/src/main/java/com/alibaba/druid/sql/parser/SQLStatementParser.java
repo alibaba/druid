@@ -3029,6 +3029,23 @@ public class SQLStatementParser extends SQLParser {
             stmt.addItem(item);
             return;
         }
+        // ADD ( <column> <type> [, ...] ) parenthesized column definitions,
+        // e.g. DM/Oracle style: alter table x add (var3 varchar(4)) (issue #6755)
+        if (lexer.token == Token.LPAREN) {
+            lexer.nextToken();
+            if (lexer.token == Token.CONSTRAINT
+                    || lexer.token == Token.CHECK
+                    || lexer.token == Token.PRIMARY
+                    || lexer.token == Token.UNIQUE
+                    || lexer.token == Token.FOREIGN) {
+                alterTableAddRestSpecific(stmt);
+                return;
+            }
+            SQLAlterTableAddColumn item = parseAlterTableAddColumn();
+            stmt.addItem(item);
+            accept(Token.RPAREN);
+            return;
+        }
         alterTableAddRestSpecific(stmt);
     }
 
