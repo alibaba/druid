@@ -30,6 +30,16 @@ public class PGCreateTableParser extends SQLCreateTableParser {
         super(exprParser);
     }
 
+    @Override
+    protected void createTableBefore(SQLCreateTableStatement createTable) {
+        if (!createTable.isTemporary()
+                && (lexer.nextIfIdentifier("TEMPORARY") || lexer.nextIfIdentifier("TEMP"))) {
+            createTable.config(SQLCreateTableStatement.Feature.Temporary);
+        } else {
+            super.createTableBefore(createTable);
+        }
+    }
+
     protected void parseCreateTableRest(SQLCreateTableStatement stmt) {
         // For partition of/by for PG
         for (int i = 0; i < 2; i++) {
