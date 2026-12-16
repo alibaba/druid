@@ -1037,7 +1037,19 @@ public class SchemaStatVisitor extends SQLASTVisitorAdapter {
                     if (resolvedTableSource instanceof SQLSubqueryTableSource) {
                         select = ((SQLSubqueryTableSource) resolvedTableSource).getSelect();
                     } else {
-                        select = ((SQLWithSubqueryClause.Entry) resolvedTableSource).getSubQuery();
+                        SQLWithSubqueryClause.Entry entry = (SQLWithSubqueryClause.Entry) resolvedTableSource;
+                        select = entry.getSubQuery();
+
+                        if (select == null) {
+                            // dml cte (update/insert/delete ... returning), resolve output column from the RETURNING clause
+                            SQLExpr returningExpr = findReturningExpr(entry.getReturningStatement(), propertyExpr.nameHashCode64());
+                            if (returningExpr == null || returningExpr == expr) {
+                                break;
+                            }
+
+                            expr = returningExpr;
+                            continue;
+                        }
                     }
 
                     SQLSelectQueryBlock queryBlock = select.getFirstQueryBlock();
@@ -1132,6 +1144,35 @@ public class SchemaStatVisitor extends SQLASTVisitorAdapter {
         }
 
         return expr;
+    }
+
+    /**
+     * resolve output column of dml cte (update ... returning), eg:
+     * with cte as (update t1 set c1 = ... returning c1) select cte.c1 from cte
+     */
+    private SQLExpr findReturningExpr(SQLStatement stmt, long columnHash) {
+        if (!(stmt instanceof SQLUpdateStatement)) {
+            return null;
+        }
+
+        List<SQLExpr> returningList = ((SQLUpdateStatement) stmt).getReturning();
+        if (returningList == null || returningList.isEmpty()) {
+            return null;
+        }
+
+        for (SQLExpr returningExpr : returningList) {
+            if (returningExpr instanceof SQLIdentifierExpr) {
+                if (((SQLIdentifierExpr) returningExpr).nameHashCode64() == columnHash) {
+                    return returningExpr;
+                }
+            } else if (returningExpr instanceof SQLPropertyExpr) {
+                if (((SQLPropertyExpr) returningExpr).nameHashCode64() == columnHash) {
+                    return returningExpr;
+                }
+            }
+        }
+
+        return null;
     }
 
     @Override
