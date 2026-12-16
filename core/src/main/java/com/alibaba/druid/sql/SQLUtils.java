@@ -514,6 +514,18 @@ public class SQLUtils {
         return visitor.toString();
     }
 
+    /**
+     * Creates a dialect-specific visitor that appends SQL to the supplied buffer.
+     * To reuse the buffer for an independent rendering, call {@code out.setLength(0)}
+     * before visiting the next SQL object. If the SQL is needed in another
+     * {@link Appendable}, append the buffer itself before clearing it to avoid
+     * creating an intermediate {@code String}. The visitor writes to the buffer,
+     * not directly to that destination.
+     *
+     * @param out destination buffer
+     * @param dbType SQL dialect
+     * @return visitor that writes to {@code out}
+     */
     public static SQLASTOutputVisitor createOutputVisitor(StringBuilder out, DbType dbType) {
         return createFormatOutputVisitor(out, null, dbType);
     }
