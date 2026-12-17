@@ -109,4 +109,17 @@ public class ServletPathMathcherTest {
             result = false;
         }
     }
+
+    @Test
+    public void testMiddleWildcardPattern() {
+        // Middle literal segments must be present, in order.
+        assertThat(false, equalTo(pathMatcher.matches("/druid/*/index.html", "/druid/index.html")));
+        assertThat(true, equalTo(pathMatcher.matches("/druid/*/index.html", "/druid/admin/index.html")));
+        assertThat(false, equalTo(pathMatcher.matches("/a/*/b/*/c", "/a/x/c")));
+        assertThat(false, equalTo(pathMatcher.matches("/a/*/b/*/c", "/a/x/d/y/c")));
+        assertThat(true, equalTo(pathMatcher.matches("/a/*/b/*/c", "/a/x/b/y/c")));
+        // Out-of-order middle segment does not match.
+        assertThat(false, equalTo(pathMatcher.matches("/a/*/b/*/d/*/c", "/a/x/d/y/b/z/c")));
+        assertThat(true, equalTo(pathMatcher.matches("/a/*/b/*/d/*/c", "/a/x/b/y/d/z/c")));
+    }
 }

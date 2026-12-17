@@ -57,12 +57,32 @@ public class ServletPathMatcher implements PatternMatcher {
             }
         } else if (pattern.contains("*")) {
             // pattern:  /druid/*/index.html source:/druid/admin/index.html
-            int start = pattern.indexOf("*");
-            int end = pattern.lastIndexOf("*");
-            if (source.startsWith(pattern.substring(0, start))
-                    && source.endsWith(pattern.substring(end + 1))) {
-                return true;
+            // Every literal segment between wildcards must appear in order;
+            // checking only the first and last segments over-matches, e.g.
+            // /druid/*/index.html would also match /druid/index.html.
+            String[] segments = pattern.split("\\*", -1);
+            String first = segments[0];
+            String last = segments[segments.length - 1];
+            if (!source.startsWith(first) || !source.endsWith(last)) {
+                return false;
             }
+            int limit = source.length() - last.length();
+            int pos = first.length();
+            if (pos > limit) {
+                return false;
+            }
+            for (int i = 1; i < segments.length - 1; i++) {
+                String segment = segments[i];
+                if (segment.isEmpty()) {
+                    continue;
+                }
+                int index = source.indexOf(segment, pos);
+                if (index < 0 || index + segment.length() > limit) {
+                    return false;
+                }
+                pos = index + segment.length();
+            }
+            return true;
         } else {
             // pattern: /druid/index.html source:/druid/index.html
             if (pattern.equals(source)) {
