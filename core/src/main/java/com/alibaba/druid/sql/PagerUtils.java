@@ -639,7 +639,12 @@ public class PagerUtils {
 
                 if (query instanceof OdpsSelectQueryBlock) {
                     SQLLimit limit = ((OdpsSelectQueryBlock) query).getLimit();
-                    SQLExpr rowCountExpr = limit != null ? limit.getRowCount() : null;
+
+                    if (limit == null) {
+                        return -1;
+                    }
+
+                    SQLExpr rowCountExpr = limit.getRowCount();
 
                     if (rowCountExpr instanceof SQLNumericLiteralExpr) {
                         int rowCount = ((SQLNumericLiteralExpr) rowCountExpr).getNumber().intValue();
