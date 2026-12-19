@@ -2,6 +2,7 @@ package com.alibaba.druid.bvt.sql.postgresql.issues;
 
 import com.alibaba.druid.DbType;
 import com.alibaba.druid.sql.SQLUtils;
+import com.alibaba.druid.sql.ast.expr.SQLIdentifierExpr;
 import com.alibaba.druid.sql.ast.expr.SQLListExpr;
 import com.alibaba.druid.sql.ast.expr.SQLMethodInvokeExpr;
 import com.alibaba.druid.sql.ast.statement.SQLSelectGroupByClause;
@@ -46,6 +47,18 @@ public class Issue6662 {
                 .getSelect().getQueryBlock().getGroupBy());
     }
 
+    @ParameterizedTest
+    @CsvSource({"CUBE, rollup", "ROLLUP, cube"})
+    public void groupingKeywordAsColumn(String function, String column) {
+        String groupBy = function + "(" + column + "), b";
+        SQLSelectStatement stmt = (SQLSelectStatement) SQLUtils.parseSingleStatement(
+                "SELECT count(*) FROM t GROUP BY " + groupBy, DbType.postgresql);
+        SQLMethodInvokeExpr call = assertInstanceOf(SQLMethodInvokeExpr.class,
+                stmt.getSelect().getQueryBlock().getGroupBy().getItems().get(0));
+        assertEquals(column, assertInstanceOf(SQLIdentifierExpr.class, call.getArgument(0)).getName());
+        assertEquals("SELECT count(*)\nFROM t\nGROUP BY " + groupBy, stmt.toString());
+    }
+
     @Test
     public void emptyGroupingSetBetweenFunctions() {
         String sql = "SELECT count(*) FROM t GROUP BY CUBE(a), (), ROLLUP((b, c), d)";
@@ -83,6 +96,7 @@ public class Issue6662 {
             "SELECT 1 FROM t GROUP BY ROLLUP(a),",
             "SELECT 1 FROM t GROUP BY CUBE(a),;",
             "SELECT 1 FROM t GROUP BY CUBE(a), ROLLUP(b,)",
+            "SELECT 1 FROM t GROUP BY CUBE(a), b grouping(c)",
             "SELECT * FROM (SELECT 1 FROM t GROUP BY CUBE(a),) s"
     })
     public void rejectMissingSeparatorOrItem(String sql) {

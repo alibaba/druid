@@ -920,62 +920,24 @@ public class SQLSelectParser extends SQLParser {
                 lexer.nextToken();
                 accept(Token.LPAREN);
                 groupBy.setWithRollUp(true);
-            }
-            if (lexer.identifierEquals(FnvHash.Constants.CUBE)) {
+            } else if (lexer.identifierEquals(FnvHash.Constants.CUBE)) {
                 lexer.nextToken();
                 accept(Token.LPAREN);
                 groupBy.setWithCube(true);
             }
 
-            boolean previousWasComma = true;
-            boolean afterRewrite = false;
-            for (; ; ) {
-                List<String> comments = null;
-                if (lexer.hasComment()) {
-                    comments = lexer.readAndResetComments();
+            boolean hasGroupingFunction = groupBy.isWithRollUp() || groupBy.isWithCube();
+            boolean canRewrite = hasGroupingFunction && dialectFeatureEnabled(RewriteGroupByCubeRollupToFunction);
+            parseGroupByItems(groupBy, canRewrite);
+            if (hasGroupingFunction) {
+                accept(Token.RPAREN);
+                if (canRewrite && lexer.token == Token.COMMA) {
+                    SQLMethodInvokeExpr function = rewriteCubeRollupToFunction(groupBy);
+                    consumeGroupByComma(function);
+                    parseGroupByItems(groupBy, true);
+                } else {
+                    groupBy.setParen(true);
                 }
-                SQLExpr item = afterRewrite && lexer.identifierEquals(FnvHash.Constants.ROLLUP)
-                        ? exprParser.expr()
-                        : parseGroupByItem();
-                if (comments != null) {
-                    item.addBeforeComment(comments);
-                }
-                if (!previousWasComma && item instanceof SQLGroupingSetExpr) {
-                    ((SQLGroupingSetExpr) item).setHasPrefixComma(false);
-                }
-
-                groupBy.addItem(item);
-
-                if (lexer.token != Token.COMMA) {
-                    if (lexer.identifierEquals(FnvHash.Constants.GROUPING)) {
-                        previousWasComma = false;
-                        continue;
-                    }
-                    if (!groupBy.isWithRollUp() && !groupBy.isWithCube()) {
-                        break;
-                    }
-                    accept(Token.RPAREN);
-                    if (lexer.token != Token.COMMA || !dialectFeatureEnabled(RewriteGroupByCubeRollupToFunction)) {
-                        groupBy.setParen(true);
-                        break;
-                    }
-                    item = rewriteCubeRollupToFunction(groupBy);
-                    afterRewrite = true;
-                    if (lexer.hasComment() && lexer.isKeepComments()) {
-                        item.addAfterComment(lexer.readAndResetComments());
-                    }
-                }
-
-                int line = lexer.line;
-                lexer.nextToken();
-                if (lexer.hasComment()
-                        && lexer.isKeepComments()
-                        && lexer.getComments().size() == 1
-                        && lexer.getComments().get(0).startsWith("--")
-                        && lexer.line == line + 1) {
-                    item.addAfterComment(lexer.readAndResetComments());
-                }
-                previousWasComma = true;
             }
 
             if (lexer.token == (Token.HAVING)) {
@@ -1042,9 +1004,46 @@ public class SQLSelectParser extends SQLParser {
         }
     }
 
+    private void parseGroupByItems(SQLSelectGroupByClause groupBy, boolean expressionsOnly) {
+        boolean previousWasComma = true;
+        for (; ; ) {
+            List<String> comments = lexer.readAndResetComments();
+            SQLExpr item = expressionsOnly ? parseGroupingExpression() : parseGroupByItem();
+            item.addBeforeComment(comments);
+            if (!previousWasComma && item instanceof SQLGroupingSetExpr) {
+                ((SQLGroupingSetExpr) item).setHasPrefixComma(false);
+            } else if (!previousWasComma && expressionsOnly) {
+                throw new ParserException("expect GROUPING SETS. " + lexer.info());
+            }
+            groupBy.addItem(item);
+
+            previousWasComma = lexer.token == Token.COMMA;
+            if (previousWasComma) {
+                consumeGroupByComma(item);
+            } else if (!lexer.identifierEquals(FnvHash.Constants.GROUPING)) {
+                break;
+            }
+        }
+    }
+
+    private void consumeGroupByComma(SQLExpr item) {
+        int line = lexer.line;
+        lexer.nextToken();
+        if (lexer.hasComment()
+                && lexer.isKeepComments()
+                && lexer.getComments().size() == 1
+                && lexer.getComments().get(0).startsWith("--")
+                && lexer.line == line + 1) {
+            item.addAfterComment(lexer.readAndResetComments());
+        }
+    }
+
     private SQLMethodInvokeExpr rewriteCubeRollupToFunction(SQLSelectGroupByClause groupBy) {
         SQLMethodInvokeExpr func = new SQLMethodInvokeExpr(groupBy.isWithCube() ? "CUBE" : "ROLLUP");
         func.addArguments(groupBy.getItems());
+        if (lexer.isKeepComments()) {
+            func.addAfterComment(lexer.readAndResetComments());
+        }
         groupBy.getItems().clear();
         groupBy.setWithCube(false);
         groupBy.setWithRollUp(false);
@@ -1067,17 +1066,26 @@ public class SQLSelectParser extends SQLParser {
         }
     }
 
+    private boolean nextIfEmptyGroupingSet() {
+        if (lexer.token != Token.LPAREN) {
+            return false;
+        }
+        Lexer.SavePoint mark = lexer.markOut();
+        lexer.nextToken();
+        if (lexer.nextIf(Token.RPAREN)) {
+            return true;
+        }
+        lexer.reset(mark);
+        return false;
+    }
+
+    private SQLExpr parseGroupingExpression() {
+        return nextIfEmptyGroupingSet() ? new SQLListExpr() : exprParser.expr();
+    }
+
     protected SQLExpr parseGroupByItem() {
-        if (lexer.token == Token.LPAREN) {
-            Lexer.SavePoint mark = lexer.mark();
-            lexer.nextToken();
-
-            if (lexer.token == Token.RPAREN) {
-                lexer.nextToken();
-                return new SQLListExpr();
-            }
-
-            lexer.reset(mark);
+        if (nextIfEmptyGroupingSet()) {
+            return new SQLListExpr();
         }
         if (lexer.nextIf(Token.ALL)) {
             return new SQLIdentifierExpr("ALL");

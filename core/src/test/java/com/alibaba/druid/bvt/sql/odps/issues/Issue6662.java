@@ -23,6 +23,13 @@ public class Issue6662 {
     }
 
     @Test
+    public void allAsIdentifierAfterCube() {
+        String sql = "SELECT count(*) FROM t GROUP BY CUBE(a), all + 1, all.b";
+        assertEquals("SELECT count(*)\nFROM t\nGROUP BY CUBE(a),\n\tall + 1,\n\tall.b",
+                SQLUtils.parseSingleStatement(sql, DbType.odps).toString());
+    }
+
+    @Test
     public void rollupExpressionsAfterCube() {
         String sql = "SELECT count(*) FROM t GROUP BY CUBE(a), rollup + 1, ROLLUP((b + c) * d)";
         assertEquals("SELECT count(*)\nFROM t\nGROUP BY CUBE(a),\n\trollup + 1,\n\tROLLUP((b + c) * d)",
