@@ -920,66 +920,23 @@ public class SQLSelectParser extends SQLParser {
                 lexer.nextToken();
                 accept(Token.LPAREN);
                 groupBy.setWithRollUp(true);
-            }
-            if (lexer.identifierEquals(FnvHash.Constants.CUBE)) {
+            } else if (lexer.identifierEquals(FnvHash.Constants.CUBE)) {
                 lexer.nextToken();
                 accept(Token.LPAREN);
                 groupBy.setWithCube(true);
             }
 
-            boolean previousWasComma = true;
-            for (; ; ) {
-                List<String> comments = null;
-                if (lexer.hasComment()) {
-                    comments = lexer.readAndResetComments();
-                }
-                SQLExpr item = parseGroupByItem();
-                if (comments != null) {
-                    item.addBeforeComment(comments);
-                }
-                if (!previousWasComma && item instanceof SQLGroupingSetExpr) {
-                    ((SQLGroupingSetExpr) item).setHasPrefixComma(false);
-                }
-
-                item.setParent(groupBy);
-                groupBy.addItem(item);
-
-                if (lexer.token == Token.COMMA) {
-                    int line = lexer.line;
-                    lexer.nextToken();
-
-                    if (lexer.hasComment()
-                            && lexer.isKeepComments()
-                            && lexer.getComments().size() == 1
-                            && lexer.getComments().get(0).startsWith("--")
-                            && lexer.line == line + 1) {
-                        item.addAfterComment(lexer.readAndResetComments());
-                    }
-                    previousWasComma = true;
-                    continue;
-                } else if (lexer.identifierEquals(FnvHash.Constants.GROUPING)) {
-                    previousWasComma = false;
-                    continue;
-                } else {
-                    break;
-                }
-            }
-            if (groupBy.isWithRollUp() || groupBy.isWithCube()) {
+            boolean hasGroupingFunction = groupBy.isWithRollUp() || groupBy.isWithCube();
+            boolean canRewrite = hasGroupingFunction && dialectFeatureEnabled(RewriteGroupByCubeRollupToFunction);
+            parseGroupByItems(groupBy, canRewrite);
+            if (hasGroupingFunction) {
                 accept(Token.RPAREN);
-                groupBy.setParen(true);
-
-                if (lexer.token == Token.COMMA && dialectFeatureEnabled(RewriteGroupByCubeRollupToFunction)) {
-                    lexer.nextToken();
-                    SQLMethodInvokeExpr func = new SQLMethodInvokeExpr(groupBy.isWithCube() ? "CUBE" : "ROLLUP");
-                    func.getArguments().addAll(groupBy.getItems());
-                    groupBy.getItems().clear();
-                    groupBy.setWithCube(false);
-                    groupBy.setWithRollUp(false);
-                    for (SQLExpr arg : func.getArguments()) {
-                        arg.setParent(func);
-                    }
-                    groupBy.addItem(func);
-                    this.exprParser.exprList(groupBy.getItems(), groupBy);
+                if (canRewrite && lexer.token == Token.COMMA) {
+                    SQLMethodInvokeExpr function = rewriteCubeRollupToFunction(groupBy);
+                    consumeGroupByComma(function);
+                    parseGroupByItems(groupBy, true);
+                } else {
+                    groupBy.setParen(true);
                 }
             }
 
@@ -1047,6 +1004,53 @@ public class SQLSelectParser extends SQLParser {
         }
     }
 
+    private void parseGroupByItems(SQLSelectGroupByClause groupBy, boolean expressionsOnly) {
+        boolean previousWasComma = true;
+        for (; ; ) {
+            List<String> comments = lexer.readAndResetComments();
+            SQLExpr item = expressionsOnly ? parseGroupingExpression() : parseGroupByItem();
+            item.addBeforeComment(comments);
+            if (!previousWasComma && item instanceof SQLGroupingSetExpr) {
+                ((SQLGroupingSetExpr) item).setHasPrefixComma(false);
+            } else if (!previousWasComma && expressionsOnly) {
+                throw new ParserException("expect GROUPING SETS. " + lexer.info());
+            }
+            groupBy.addItem(item);
+
+            previousWasComma = lexer.token == Token.COMMA;
+            if (previousWasComma) {
+                consumeGroupByComma(item);
+            } else if (!lexer.identifierEquals(FnvHash.Constants.GROUPING)) {
+                break;
+            }
+        }
+    }
+
+    private void consumeGroupByComma(SQLExpr item) {
+        int line = lexer.line;
+        lexer.nextToken();
+        if (lexer.hasComment()
+                && lexer.isKeepComments()
+                && lexer.getComments().size() == 1
+                && lexer.getComments().get(0).startsWith("--")
+                && lexer.line == line + 1) {
+            item.addAfterComment(lexer.readAndResetComments());
+        }
+    }
+
+    private SQLMethodInvokeExpr rewriteCubeRollupToFunction(SQLSelectGroupByClause groupBy) {
+        SQLMethodInvokeExpr func = new SQLMethodInvokeExpr(groupBy.isWithCube() ? "CUBE" : "ROLLUP");
+        func.addArguments(groupBy.getItems());
+        if (lexer.isKeepComments()) {
+            func.addAfterComment(lexer.readAndResetComments());
+        }
+        groupBy.getItems().clear();
+        groupBy.setWithCube(false);
+        groupBy.setWithRollUp(false);
+        groupBy.addItem(func);
+        return func;
+    }
+
     protected void parseOrderByWith(SQLSelectGroupByClause groupBy, SQLSelectQueryBlock queryBlock) {
         Lexer.SavePoint mark = lexer.mark();
         lexer.nextToken();
@@ -1062,17 +1066,26 @@ public class SQLSelectParser extends SQLParser {
         }
     }
 
+    private boolean nextIfEmptyGroupingSet() {
+        if (lexer.token != Token.LPAREN) {
+            return false;
+        }
+        Lexer.SavePoint mark = lexer.markOut();
+        lexer.nextToken();
+        if (lexer.nextIf(Token.RPAREN)) {
+            return true;
+        }
+        lexer.reset(mark);
+        return false;
+    }
+
+    private SQLExpr parseGroupingExpression() {
+        return nextIfEmptyGroupingSet() ? new SQLListExpr() : exprParser.expr();
+    }
+
     protected SQLExpr parseGroupByItem() {
-        if (lexer.token == Token.LPAREN) {
-            Lexer.SavePoint mark = lexer.mark();
-            lexer.nextToken();
-
-            if (lexer.token == Token.RPAREN) {
-                lexer.nextToken();
-                return new SQLListExpr();
-            }
-
-            lexer.reset(mark);
+        if (nextIfEmptyGroupingSet()) {
+            return new SQLListExpr();
         }
         if (lexer.nextIf(Token.ALL)) {
             return new SQLIdentifierExpr("ALL");
