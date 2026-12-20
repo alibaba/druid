@@ -4748,7 +4748,18 @@ public class SQLStatementParser extends SQLParser {
         accept(Token.SEQUENCE);
 
         stmt.setDbType(dbType);
+        if (dbType == DbType.postgresql && lexer.token == Token.IF) {
+            lexer.nextToken();
+            accept(Token.NOT);
+            accept(Token.EXISTS);
+            stmt.setIfNotExists(true);
+        }
         stmt.setName(this.exprParser.name());
+
+        if (dbType == DbType.postgresql && lexer.token == Token.AS) {
+            lexer.nextToken();
+            stmt.setDataType(this.exprParser.parseDataType());
+        }
 
         for (; ; ) {
             if (lexer.token() == Token.START || lexer.identifierEquals(Constants.START)) {

@@ -8750,7 +8750,15 @@ public class SQLASTOutputVisitor extends SQLASTVisitorAdapter implements Paramet
         }
 
         print0(ucase ? "SEQUENCE " : "sequence ");
+        if (x.isIfNotExists()) {
+            print0(ucase ? "IF NOT EXISTS " : "if not exists ");
+        }
         x.getName().accept(this);
+
+        if (x.getDataType() != null) {
+            print0(ucase ? " AS " : " as ");
+            x.getDataType().accept(this);
+        }
 
         if (x.getStartWith() != null) {
             print0(ucase ? " START WITH " : " start with ");
