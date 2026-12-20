@@ -18,6 +18,7 @@ package com.alibaba.druid.bvt.sql.oracle;
 import com.alibaba.druid.sql.ast.SQLStatement;
 import com.alibaba.druid.sql.dialect.oracle.parser.OracleStatementParser;
 import com.alibaba.druid.sql.dialect.oracle.visitor.OracleOutputVisitor;
+import com.alibaba.druid.sql.parser.ParserException;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -49,6 +50,20 @@ public class OracleSQLParserTest {
 
         String text = output(statementList);
         System.out.println(text);
+    }
+
+    @Test
+    public void test_from_as_operand() {
+        String sql = "SELECT23 * FROM \"test\".\"a\"";
+        assertThrows(ParserException.class, () -> new OracleStatementParser(sql).parseStatement());
+        assertThrows(ParserException.class, () ->
+                new OracleStatementParser("SELECT price * FROM orders").parseStatementList());
+    }
+
+    @Test
+    public void test_scalar_subquery_as_operand() {
+        String sql = "SELECT price * (SELECT rate FROM rates) FROM orders";
+        assertEquals(1, new OracleStatementParser(sql).parseStatementList().size());
     }
 
     private String output(List<SQLStatement> stmtList) {
