@@ -307,6 +307,8 @@ public class OracleExprParser extends SQLExprParser {
 
         SQLExpr sqlExpr = null;
         switch (tok) {
+            case FROM:
+                throw new ParserException("syntax error : " + lexer.info());
             case SYSDATE:
                 lexer.nextToken();
                 OracleSysdateExpr sysdate = new OracleSysdateExpr();
