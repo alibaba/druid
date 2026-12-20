@@ -15,6 +15,7 @@
  */
 package com.alibaba.druid.sql.ast.statement;
 
+import com.alibaba.druid.sql.ast.SQLDataType;
 import com.alibaba.druid.sql.ast.SQLExpr;
 import com.alibaba.druid.sql.ast.SQLName;
 import com.alibaba.druid.sql.ast.SQLObject;
@@ -29,7 +30,9 @@ import java.util.List;
  * Created by wenshao on 16/9/14.
  */
 public class SQLCreateSequenceStatement extends SQLStatementImpl implements SQLCreateStatement {
+    private boolean ifNotExists;
     private SQLName name;
+    private SQLDataType dataType;
 
     private SQLExpr startWith;
     private SQLExpr incrementBy;
@@ -60,6 +63,7 @@ public class SQLCreateSequenceStatement extends SQLStatementImpl implements SQLC
     public void accept0(SQLASTVisitor visitor) {
         if (visitor.visit(this)) {
             acceptChild(visitor, name);
+            acceptChild(visitor, dataType);
             acceptChild(visitor, startWith);
             acceptChild(visitor, incrementBy);
             acceptChild(visitor, minValue);
@@ -73,6 +77,9 @@ public class SQLCreateSequenceStatement extends SQLStatementImpl implements SQLC
         List<SQLObject> children = new ArrayList<SQLObject>();
         if (name != null) {
             children.add(name);
+        }
+        if (dataType != null) {
+            children.add(dataType);
         }
         if (startWith != null) {
             children.add(startWith);
@@ -89,12 +96,31 @@ public class SQLCreateSequenceStatement extends SQLStatementImpl implements SQLC
         return children;
     }
 
+    public boolean isIfNotExists() {
+        return ifNotExists;
+    }
+
+    public void setIfNotExists(boolean ifNotExists) {
+        this.ifNotExists = ifNotExists;
+    }
+
     public SQLName getName() {
         return name;
     }
 
     public void setName(SQLName name) {
         this.name = name;
+    }
+
+    public SQLDataType getDataType() {
+        return dataType;
+    }
+
+    public void setDataType(SQLDataType dataType) {
+        if (dataType != null) {
+            dataType.setParent(this);
+        }
+        this.dataType = dataType;
     }
 
     public SQLExpr getStartWith() {
