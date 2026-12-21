@@ -81,6 +81,13 @@ public interface PGASTVisitor extends SQLASTVisitor {
         return true;
     }
 
+    default boolean visit(PGArraySliceExpr x) {
+        return true;
+    }
+
+    default void endVisit(PGArraySliceExpr x) {
+    }
+
     default void endVisit(PGTypeCastExpr x) {
     }
 
