@@ -419,6 +419,33 @@ public class PGExprParser extends SQLExprParser {
         return new SQLBinaryOpExpr(expr, jsonPathOp, rightExp, dbType);
     }
 
+    private boolean isSliceSeparator() {
+        return lexer.token() == Token.COLON
+                || (lexer.token() == Token.VARIANT && lexer.stringVal().startsWith(":"));
+    }
+
+    private void parseSubscript(SQLArrayExpr array) {
+        if (lexer.token() == Token.RBRACKET) {
+            return;
+        }
+        // Stop before the generic relational parser treats :upper as a bind variable.
+        SQLExpr lower = isSliceSeparator() ? null : bitOr();
+        if (!isSliceSeparator()) {
+            array.addValue(exprRest(lower));
+            if (lexer.nextIf(Token.COMMA)) {
+                exprList(array.getValues(), array);
+            }
+            return;
+        }
+        if (lexer.token() == Token.VARIANT) {
+            // Re-tokenize the upper bound of compact slices such as [1:hi+1].
+            lexer.reset(lexer.pos() - lexer.stringVal().length() + 1);
+        }
+        lexer.nextToken();
+        SQLExpr upper = lexer.token() == Token.RBRACKET ? null : expr();
+        array.addValue(new PGArraySliceExpr(lower, upper));
+    }
+
     public SQLExpr primaryRest(SQLExpr expr) {
         if (lexer.nextIf(Token.COLONCOLON)) {
             SQLDataType dataType = this.parseDataType();
@@ -435,7 +462,7 @@ public class PGExprParser extends SQLExprParser {
             SQLArrayExpr array = new SQLArrayExpr();
             array.setExpr(expr);
             lexer.nextToken();
-            this.exprList(array.getValues(), array);
+            parseSubscript(array);
             accept(Token.RBRACKET);
             return primaryRest(array);
         }

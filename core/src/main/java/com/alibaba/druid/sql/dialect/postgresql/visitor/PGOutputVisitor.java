@@ -423,6 +423,18 @@ public class PGOutputVisitor extends SQLASTOutputVisitor implements PGASTVisitor
     }
 
     @Override
+    public boolean visit(PGArraySliceExpr x) {
+        if (x.getLower() != null) {
+            x.getLower().accept(this);
+        }
+        print(':');
+        if (x.getUpper() != null) {
+            x.getUpper().accept(this);
+        }
+        return false;
+    }
+
+    @Override
     public boolean visit(PGTypeCastExpr x) {
         SQLExpr expr = x.getExpr();
         SQLDataType dataType = x.getDataType();
