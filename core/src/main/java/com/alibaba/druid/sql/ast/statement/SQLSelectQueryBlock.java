@@ -1521,19 +1521,24 @@ public class SQLSelectQueryBlock extends SQLSelectQueryBase implements SQLReplac
             SQLBinaryOpExpr binaryOpWhere = (SQLBinaryOpExpr) where;
             SQLBinaryOperator operator = binaryOpWhere.getOperator();
             if (operator == SQLBinaryOperator.BooleanAnd || operator == SQLBinaryOperator.BooleanOr) {
-                List<SQLExpr> items = SQLBinaryOpExpr.split(binaryOpWhere);
-
-                int removedCount = 0;
-                for (int i = items.size() - 1; i >= 0; i--) {
-                    SQLExpr item = items.get(i);
+                List<SQLExpr> pending = new ArrayList<>();
+                pending.add(binaryOpWhere.getLeft());
+                pending.add(binaryOpWhere.getRight());
+                boolean removed = false;
+                while (!pending.isEmpty()) {
+                    SQLExpr item = pending.remove(pending.size() - 1);
                     if (item.equals(condition)) {
-                        if (SQLUtils.replaceInParent(item, null)) {
-                            removedCount++;
+                        removed |= SQLUtils.replaceInParent(item, null);
+                    } else if (item instanceof SQLBinaryOpExpr) {
+                        SQLBinaryOpExpr binary = (SQLBinaryOpExpr) item;
+                        if (binary.getOperator() == SQLBinaryOperator.BooleanAnd
+                                || binary.getOperator() == SQLBinaryOperator.BooleanOr) {
+                            pending.add(binary.getLeft());
+                            pending.add(binary.getRight());
                         }
                     }
                 }
-
-                return removedCount > 0;
+                return removed;
             }
         }
 
