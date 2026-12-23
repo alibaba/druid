@@ -26,6 +26,7 @@ import com.alibaba.druid.sql.dialect.sqlserver.SqlServer;
 import com.alibaba.druid.sql.dialect.sqlserver.ast.SQLServerOutput;
 import com.alibaba.druid.sql.dialect.sqlserver.ast.SQLServerSelectQueryBlock;
 import com.alibaba.druid.sql.dialect.sqlserver.ast.expr.SQLServerObjectReferenceExpr;
+import com.alibaba.druid.sql.dialect.sqlserver.ast.expr.SQLServerStaticMethodInvokeExpr;
 import com.alibaba.druid.sql.dialect.sqlserver.ast.stmt.*;
 import com.alibaba.druid.sql.dialect.sqlserver.ast.stmt.SQLServerExecStatement.SQLServerParameter;
 import com.alibaba.druid.sql.parser.ParserException;
@@ -35,6 +36,16 @@ import com.alibaba.druid.util.FnvHash;
 import java.util.List;
 
 public class SQLServerOutputVisitor extends SQLASTOutputVisitor implements SQLServerASTVisitor {
+    @Override
+    protected void printMethodOwner(SQLExpr owner) {
+        if (owner.getParent() instanceof SQLServerStaticMethodInvokeExpr) {
+            printExpr(owner, parameterized);
+            print0("::");
+        } else {
+            super.printMethodOwner(owner);
+        }
+    }
+
     public SQLServerOutputVisitor(StringBuilder appender) {
         super(appender, DbType.sqlserver, SqlServer.DIALECT);
     }

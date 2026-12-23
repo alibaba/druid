@@ -24,6 +24,7 @@ import com.alibaba.druid.sql.ast.statement.SQLExprTableSource;
 import com.alibaba.druid.sql.ast.statement.SQLSelectItem;
 import com.alibaba.druid.sql.dialect.sqlserver.ast.SQLServerOutput;
 import com.alibaba.druid.sql.dialect.sqlserver.ast.expr.SQLServerObjectReferenceExpr;
+import com.alibaba.druid.sql.dialect.sqlserver.ast.expr.SQLServerStaticMethodInvokeExpr;
 import com.alibaba.druid.sql.parser.*;
 import com.alibaba.druid.util.FnvHash;
 
@@ -91,7 +92,17 @@ public class SQLServerExprParser extends SQLExprParser {
 
     public SQLExpr primaryRest(SQLExpr expr) {
         final Token token = lexer.token();
-        if (token == Token.DOTDOT) {
+        if (token == Token.COLONCOLON && expr instanceof SQLName) {
+            lexer.nextToken();
+            SQLServerStaticMethodInvokeExpr call = new SQLServerStaticMethodInvokeExpr();
+            call.setOwner(expr);
+            call.setMethodName(lexer.stringVal());
+            accept(Token.IDENTIFIER);
+            accept(Token.LPAREN);
+            exprList(call.getArguments(), call);
+            accept(Token.RPAREN);
+            expr = call;
+        } else if (token == Token.DOTDOT) {
             expr = nameRest((SQLName) expr);
         } else if (lexer.identifierEquals(FnvHash.Constants.VALUE)
                 && expr instanceof SQLIdentifierExpr) {
