@@ -4764,7 +4764,8 @@ public class SQLExprParser extends SQLParser {
 
             if (lexer.token == Token.LITERAL_ALIAS
                     || lexer.token == Token.IDENTIFIER
-                    || lexer.token == Token.LITERAL_CHARS) {
+                    || lexer.token == Token.LITERAL_CHARS
+                    || (dbType == DbType.mysql && lexer.token == Token.BINARY)) {
                 StringBuilder collate = new StringBuilder(lexer.stringVal());
                 lexer.nextToken();
                 if (lexer.token == Token.DOT) {
