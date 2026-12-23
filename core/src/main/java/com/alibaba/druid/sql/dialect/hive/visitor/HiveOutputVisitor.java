@@ -159,6 +159,9 @@ public class HiveOutputVisitor extends SQLASTOutputVisitor implements HiveASTVis
     }
 
     public boolean visit(HiveInsertStatement x) {
+        if (x.getDirectory() != null) {
+            return super.visit(x);
+        }
         if (x.hasBeforeComment()) {
             printlnComments(x.getBeforeCommentsDirect());
         }

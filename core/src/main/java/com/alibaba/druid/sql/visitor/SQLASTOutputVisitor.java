@@ -27,6 +27,7 @@ import com.alibaba.druid.sql.ast.statement.SQLJoinTableSource.JoinType;
 import com.alibaba.druid.sql.ast.statement.SQLMergeStatement.WhenInsert;
 import com.alibaba.druid.sql.ast.statement.SQLMergeStatement.WhenUpdate;
 import com.alibaba.druid.sql.dialect.hive.ast.HiveInputOutputFormat;
+import com.alibaba.druid.sql.dialect.hive.ast.HiveInsertStatement;
 import com.alibaba.druid.sql.dialect.mysql.ast.MySqlPrimaryKey;
 import com.alibaba.druid.sql.dialect.mysql.ast.expr.MySqlOrderingExpr;
 import com.alibaba.druid.sql.dialect.mysql.ast.statement.*;
@@ -3789,7 +3790,25 @@ public class SQLASTOutputVisitor extends SQLASTVisitorAdapter implements Paramet
             }
         }
 
-        x.getTableSource().accept(this);
+        if (x instanceof HiveInsertStatement && ((HiveInsertStatement) x).getDirectory() != null) {
+            HiveInsertStatement insert = (HiveInsertStatement) x;
+            if (insert.isLocal()) {
+                print0(ucase ? "LOCAL " : "local ");
+            }
+            print0(ucase ? "DIRECTORY " : "directory ");
+            insert.getDirectory().accept(this);
+            SQLExternalRecordFormat format = insert.getRowFormat();
+            if (format != null) {
+                println();
+                print0(ucase ? "ROW FORMAT" : "row format");
+                if (format.getSerde() == null) {
+                    print0(ucase ? " DELIMITED" : " delimited");
+                }
+                hiveVisit(format);
+            }
+        } else {
+            x.getTableSource().accept(this);
+        }
 
         if (x.getPartitions() != null && !x.getPartitions().isEmpty()) {
             print0(ucase ? " PARTITION (" : " partition (");
