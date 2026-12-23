@@ -1624,6 +1624,7 @@ public class SQLSelectParser extends SQLParser {
                     String strVal = lexer.stringVal();
                     lexer.nextToken();
                     if (lexer.token == Token.OUTER
+                            || (dbType == DbType.clickhouse && lexer.identifierEquals("ANY"))
                             || lexer.token == Token.JOIN
                             || lexer.identifierEquals(FnvHash.Constants.ANTI)
                             || lexer.identifierEquals(FnvHash.Constants.ARRAY)
@@ -1637,6 +1638,15 @@ public class SQLSelectParser extends SQLParser {
                 case OUTER:
                     break;
                 default:
+                    if (dbType == DbType.clickhouse && lexer.identifierEquals("ANY")) {
+                        Lexer.SavePoint mark = lexer.mark();
+                        lexer.nextToken();
+                        boolean beforeLeft = lexer.token == Token.LEFT;
+                        lexer.reset(mark);
+                        if (beforeLeft) {
+                            break;
+                        }
+                    }
                     if (identifierEquals("ARRAY")) {
                         Lexer.SavePoint mark = lexer.mark();
                         String strVal = lexer.stringVal();
@@ -1748,6 +1758,10 @@ public class SQLSelectParser extends SQLParser {
                 global = true;
             }
         }
+        boolean anyLeft = dbType == DbType.clickhouse && lexer.nextIfIdentifier("ANY");
+        if (anyLeft && lexer.token != Token.LEFT) {
+            throw new ParserException("expected LEFT after ANY. " + lexer.info());
+        }
         if (identifierEquals("ARRAY")) {
             lexer.nextToken();
             accept(Token.JOIN);
@@ -1757,7 +1771,9 @@ public class SQLSelectParser extends SQLParser {
             case LEFT:
                 lexer.nextToken();
 
-                if (lexer.identifierEquals(FnvHash.Constants.SEMI)) {
+                if (anyLeft || (dbType == DbType.clickhouse && lexer.nextIfIdentifier("ANY"))) {
+                    joinType = SQLJoinTableSource.JoinType.ANY_LEFT_JOIN;
+                } else if (lexer.identifierEquals(FnvHash.Constants.SEMI)) {
                     lexer.nextToken();
                     joinType = SQLJoinTableSource.JoinType.LEFT_SEMI_JOIN;
                 } else if (lexer.identifierEquals(FnvHash.Constants.ANTI)) {
