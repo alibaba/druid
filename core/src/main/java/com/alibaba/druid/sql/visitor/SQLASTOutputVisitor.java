@@ -3569,6 +3569,11 @@ public class SQLASTOutputVisitor extends SQLASTVisitorAdapter implements Paramet
             print0(ucase ? sequenceType.getKeyword() : sequenceType.getKeyword().toLowerCase());
         }
 
+        if (isBareH2Identity(x)) {
+            print(' ');
+            x.getIdentity().accept(this);
+        }
+
         for (SQLColumnConstraint item : x.getConstraints()) {
             boolean newLine = item instanceof SQLForeignKeyConstraint //
                     || item instanceof SQLPrimaryKey //
@@ -3673,6 +3678,11 @@ public class SQLASTOutputVisitor extends SQLASTVisitorAdapter implements Paramet
         }
     }
 
+    private boolean isBareH2Identity(SQLColumnDefinition column) {
+        return dbType == DbType.h2 && column.getIdentity() != null
+                && !column.isAutoIncrement() && column.getGeneratedAlwaysAs() == null;
+    }
+
     protected void printGeneratedAlways(SQLColumnDefinition x, boolean parameterized) {
         SQLExpr generatedAlwaysAs = x.getGeneratedAlwaysAs();
         if (generatedAlwaysAs != null) {
@@ -3681,7 +3691,7 @@ public class SQLASTOutputVisitor extends SQLASTVisitorAdapter implements Paramet
         }
 
         SQLColumnDefinition.Identity identity = x.getIdentity();
-        if (identity != null) {
+        if (identity != null && !isBareH2Identity(x)) {
             if (dbType == DbType.h2) {
                 print0(ucase ? " AS " : " as ");
             } else {

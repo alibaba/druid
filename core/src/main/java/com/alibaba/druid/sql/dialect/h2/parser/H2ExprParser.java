@@ -58,6 +58,9 @@ public class H2ExprParser extends SQLExprParser {
     }
 
     public SQLColumnDefinition parseColumnRest(SQLColumnDefinition column) {
+        if (lexer.nextIfIdentifier("IDENTITY")) {
+            column.setIdentity(parseIdentity());
+        }
         column = super.parseColumnRest(column);
 
         if (lexer.identifierEquals(FnvHash.Constants.GENERATED)) {
