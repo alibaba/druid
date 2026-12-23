@@ -19,6 +19,7 @@ import com.alibaba.druid.sql.ast.SQLExpr;
 import com.alibaba.druid.sql.ast.SQLObject;
 import com.alibaba.druid.sql.ast.SQLSetQuantifier;
 import com.alibaba.druid.sql.ast.SQLTop;
+import com.alibaba.druid.sql.ast.expr.SQLIdentifierExpr;
 import com.alibaba.druid.sql.ast.statement.*;
 import com.alibaba.druid.sql.dialect.sqlserver.ast.SQLServerSelectQueryBlock;
 import com.alibaba.druid.sql.parser.*;
@@ -206,7 +207,21 @@ public class SQLServerSelectParser extends SQLSelectParser {
                 lexer.nextToken();
                 accept(Token.LPAREN);
                 for (; ; ) {
-                    SQLAssignItem item = this.exprParser.parseAssignItem();
+                    SQLAssignItem item;
+                    if (lexer.identifierEquals("HASH") || lexer.token() == Token.LOOP
+                            || lexer.identifierEquals("MERGE") || lexer.token() == Token.MERGE) {
+                        Lexer.SavePoint mark = lexer.mark();
+                        String hint = lexer.token() == Token.IDENTIFIER ? lexer.stringVal() : lexer.token().name();
+                        lexer.nextToken();
+                        if (lexer.nextIf(Token.JOIN)) {
+                            item = new SQLAssignItem(new SQLIdentifierExpr(hint + " JOIN"), null);
+                        } else {
+                            lexer.reset(mark);
+                            item = this.exprParser.parseAssignItem();
+                        }
+                    } else {
+                        item = this.exprParser.parseAssignItem();
+                    }
                     sqlServerSelectQueryBlock.getOptions().add(item);
                     if (lexer.token() == Token.COMMA) {
                         lexer.nextToken();
