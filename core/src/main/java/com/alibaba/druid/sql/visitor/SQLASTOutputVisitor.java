@@ -3164,6 +3164,9 @@ public class SQLASTOutputVisitor extends SQLASTVisitorAdapter implements Paramet
         return name;
     }
     public boolean visit(SQLExprTableSource x) {
+        if (x.isOnly()) {
+            print0(ucase ? "ONLY " : "only ");
+        }
         if (x.isLateral()) {
             print0(ucase ? "LATERAL " : "lateral ");
         }

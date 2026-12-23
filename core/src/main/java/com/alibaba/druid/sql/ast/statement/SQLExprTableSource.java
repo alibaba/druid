@@ -36,6 +36,7 @@ public class SQLExprTableSource extends SQLTableSourceImpl implements SQLReplace
 
     protected List<SQLName> columns;
     protected boolean lateral;
+    private boolean only;
 
     public SQLExprTableSource() {
     }
@@ -66,6 +67,14 @@ public class SQLExprTableSource extends SQLTableSourceImpl implements SQLReplace
 
     public void setExpr(String name) {
         this.setExpr(new SQLIdentifierExpr(name));
+    }
+
+    public boolean isOnly() {
+        return only;
+    }
+
+    public void setOnly(boolean only) {
+        this.only = only;
     }
 
     public boolean isLateral() {
@@ -297,6 +306,7 @@ public class SQLExprTableSource extends SQLTableSourceImpl implements SQLReplace
     public void cloneTo(SQLExprTableSource x) {
         x.alias = alias;
         x.lateral = lateral;
+        x.only = only;
 
         if (expr != null) {
             x.setExpr(expr.clone());
