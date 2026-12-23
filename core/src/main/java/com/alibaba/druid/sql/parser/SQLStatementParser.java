@@ -4156,7 +4156,9 @@ public class SQLStatementParser extends SQLParser {
                 } else if (lexer.identifierEquals("SYNONYM")) {
                     lexer.reset(mark);
                     return parseCreateSynonym();
-                } else if (lexer.identifierEquals(Constants.BITMAP)) {
+                } else if (lexer.identifierEquals(Constants.BITMAP)
+                        || (dbType == DbType.sqlserver && (lexer.identifierEquals(Constants.CLUSTERED)
+                        || lexer.identifierEquals(Constants.NONCLUSTERED)))) {
                     lexer.reset(mark);
                     return parseCreateIndex();
                 } else if (lexer.identifierEquals(Constants.MATERIALIZED)) {
@@ -4856,6 +4858,9 @@ public class SQLStatementParser extends SQLParser {
             }
         } else if (lexer.token() == Token.FULLTEXT) {
             stmt.setType("FULLTEXT");
+            lexer.nextToken();
+        } else if (dbType == DbType.sqlserver && lexer.identifierEquals(Constants.CLUSTERED)) {
+            stmt.setType("CLUSTERED");
             lexer.nextToken();
         } else if (lexer.identifierEquals("NONCLUSTERED")) {
             stmt.setType("NONCLUSTERED");
