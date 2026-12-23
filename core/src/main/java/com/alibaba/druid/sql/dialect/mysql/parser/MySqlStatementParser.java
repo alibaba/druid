@@ -6566,6 +6566,15 @@ public class MySqlStatementParser extends SQLStatementParser {
     }
 
     protected SQLAlterStatement alterTableAfterName(SQLAlterTableStatement stmt) {
+        if (lexer.nextIfIdentifier("WAIT")) {
+            if (lexer.token() != Token.LITERAL_INT) {
+                throw new ParserException("expected WAIT timeout. " + lexer.info());
+            }
+            stmt.setWaitSeconds(lexer.integerValue());
+            lexer.nextToken();
+        } else if (lexer.nextIfIdentifier("NOWAIT")) {
+            stmt.setNoWait(true);
+        }
         while (true) {
             boolean parsed = ((MySqlExprParser) this.exprParser).parseTableOptions(stmt.getTableOptions(), stmt);
             if (!parsed) {
