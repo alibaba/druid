@@ -2557,6 +2557,12 @@ public class OracleOutputVisitor extends SQLASTOutputVisitor implements OracleAS
 
     @Override
     public boolean visit(SQLAssignItem x) {
+        if (x.getParent() instanceof SQLSetStatement
+                && Boolean.TRUE.equals(x.getParent().getAttribute("oracle.setDefine"))) {
+            print0(ucase ? "DEFINE " : "define ");
+            x.getValue().accept(this);
+            return false;
+        }
         x.getTarget().accept(this);
         print0(" := ");
         x.getValue().accept(this);
