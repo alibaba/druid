@@ -522,10 +522,17 @@ public class SQLServerStatementParser extends SQLStatementParser {
     public SQLWhileStatement parseWhile() {
         accept(Token.WHILE);
         SQLWhileStatement stmt = new SQLWhileStatement();
+        stmt.setDbType(dbType);
         stmt.setCondition(this.exprParser.expr());
-        accept(Token.BEGIN);
-        this.parseStatementList(stmt.getStatements(), -1, stmt);
-        accept(Token.END);
+        if (lexer.nextIf(Token.BEGIN)) {
+            this.parseStatementList(stmt.getStatements(), -1, stmt);
+            accept(Token.END);
+        } else {
+            this.parseStatementList(stmt.getStatements(), 1, stmt);
+            if (stmt.getStatements().isEmpty()) {
+                throw new ParserException("expected WHILE body. " + lexer.info());
+            }
+        }
         return stmt;
     }
 
