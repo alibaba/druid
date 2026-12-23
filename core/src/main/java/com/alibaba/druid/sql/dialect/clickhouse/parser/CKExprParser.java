@@ -23,6 +23,7 @@ import com.alibaba.druid.sql.ast.SQLStructDataType;
 import com.alibaba.druid.sql.ast.expr.SQLArrayExpr;
 import com.alibaba.druid.sql.ast.expr.SQLCharExpr;
 import com.alibaba.druid.sql.ast.expr.SQLIdentifierExpr;
+import com.alibaba.druid.sql.ast.expr.SQLMethodInvokeExpr;
 import com.alibaba.druid.sql.ast.statement.SQLColumnDefinition;
 import com.alibaba.druid.sql.dialect.clickhouse.ast.ClickhouseColumnCodec;
 import com.alibaba.druid.sql.dialect.clickhouse.ast.ClickhouseColumnTTL;
@@ -89,6 +90,31 @@ public class CKExprParser extends SQLExprParser {
         return super.primary();
     }
 
+    public SQLExpr orRest(SQLExpr expr) {
+        SQLExpr condition = super.orRest(expr);
+        if (!lexer.nextIf(Token.QUES)) {
+            return condition;
+        }
+
+        SQLMethodInvokeExpr result = new SQLMethodInvokeExpr("if");
+        result.addArgument(condition);
+        CKLexer ck = lexer instanceof CKLexer ? (CKLexer) lexer : null;
+        if (ck != null) {
+            ck.conditionalDepth++;
+        }
+        try {
+            result.addArgument(expr());
+        } finally {
+            if (ck != null) {
+                ck.conditionalDepth--;
+            }
+        }
+        accept(Token.COLON);
+        result.addArgument(expr());
+        return result;
+    }
+
+    @Override
     public SQLExpr primaryRest(SQLExpr expr) {
         if (lexer.token() == Token.LBRACKET) {
             SQLArrayExpr array = new SQLArrayExpr();
