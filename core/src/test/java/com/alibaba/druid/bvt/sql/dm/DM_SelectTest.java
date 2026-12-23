@@ -5,6 +5,7 @@ import com.alibaba.druid.sql.SQLParseAssertUtil;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLStatement;
 import com.alibaba.druid.sql.parser.ParserException;
+import com.alibaba.druid.sql.visitor.ParameterizedOutputVisitorUtils;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -234,6 +235,26 @@ public class DM_SelectTest {
         String sql = "SELECT id, name, LEVEL FROM dept START WITH parent_id IS NULL CONNECT BY PRIOR id = parent_id";
         List<SQLStatement> stmtList = SQLUtils.parseStatements(sql, dbType);
         assertEquals(1, stmtList.size());
+    }
+
+    @Test
+    public void test_select_connect_by_multiple_prior() {
+        String sql = "SELECT bank_name FROM financial_data"
+                + " CONNECT BY REGEXP_SUBSTR(category, '[^,]+', 1, LEVEL) IS NOT NULL"
+                + " AND PRIOR bank_name = bank_name AND PRIOR company_name = company_name"
+                + " AND PRIOR SYS_GUID() IS NOT NULL";
+        SQLStatement stmt = SQLUtils.parseSingleStatement(sql, dbType);
+        String formatted = SQLUtils.toSQLString(stmt, dbType);
+        assertEquals(sql, formatted.replaceAll("\\s+", " ").trim());
+        String parameterized = ParameterizedOutputVisitorUtils.parameterize(sql, dbType);
+        assertEquals(sql.replace("'[^,]+', 1", "?, ?"), parameterized.replaceAll("\\s+", " ").trim());
+    }
+
+    @Test
+    public void test_select_connect_by_prior_on_right() {
+        String sql = "SELECT d.id FROM dept d CONNECT BY d.id = PRIOR d.parent_id";
+        SQLStatement stmt = SQLUtils.parseSingleStatement(sql, dbType);
+        assertEquals(sql, SQLUtils.toSQLString(stmt, dbType).replaceAll("\\s+", " ").trim());
     }
 
     @Test
