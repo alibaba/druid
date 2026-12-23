@@ -3920,6 +3920,9 @@ public class SQLExprParser extends SQLParser {
             }
             break;
             case BANGLT: {
+                if (dbType == DbType.mysql) {
+                    throw new ParserException("unsupported MySQL operator !<. " + lexer.info());
+                }
                 lexer.nextToken();
                 rightExp = bitOr();
 
@@ -3927,6 +3930,9 @@ public class SQLExprParser extends SQLParser {
             }
             break;
             case BANGGT:
+                if (dbType == DbType.mysql) {
+                    throw new ParserException("unsupported MySQL operator !>. " + lexer.info());
+                }
                 lexer.nextToken();
                 rightExp = bitOr();
 
