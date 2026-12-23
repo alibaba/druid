@@ -264,6 +264,15 @@ public class PGSelectParser extends SQLSelectParser {
 
     @Override
     public SQLTableSource parseTableSource(boolean forFrom) {
+        if (lexer.nextIf(Token.ONLY)) {
+            boolean parens = lexer.nextIf(Token.LPAREN);
+            SQLExprTableSource table = new SQLExprTableSource(exprParser.name());
+            table.setOnly(true);
+            if (parens) {
+                accept(Token.RPAREN);
+            }
+            return parseTableSourceRest(table);
+        }
         if (lexer.token() == Token.LATERAL || lexer.identifierEquals(FnvHash.Constants.LATERAL)) {
             lexer.nextToken();
             SQLTableSource lateralSource = parseLateralTableSource();
