@@ -9,6 +9,7 @@ import com.alibaba.druid.sql.ast.statement.SQLColumnDefinition;
 import com.alibaba.druid.sql.ast.statement.SQLCreateViewStatement;
 import com.alibaba.druid.sql.ast.statement.SQLDropTableStatement;
 import com.alibaba.druid.sql.ast.statement.SQLExprTableSource;
+import com.alibaba.druid.sql.ast.statement.SQLShowDatabasesStatement;
 import com.alibaba.druid.sql.ast.statement.SQLUpdateSetItem;
 import com.alibaba.druid.sql.ast.statement.SQLWithSubqueryClause;
 import com.alibaba.druid.sql.dialect.clickhouse.ast.CKAlterTableUpdateStatement;
@@ -34,6 +35,22 @@ public class CKStatementParser extends SQLStatementParser {
 
     public CKStatementParser(Lexer lexer) {
         super(new CKExprParser(lexer));
+    }
+
+    @Override
+    public SQLStatement parseShow() {
+        accept(Token.SHOW);
+        if (!lexer.identifierEquals(FnvHash.Constants.DATABASES)) {
+            return super.parseShow();
+        }
+        lexer.nextToken();
+        SQLShowDatabasesStatement stmt = new SQLShowDatabasesStatement();
+        stmt.setDbType(dbType);
+        if (lexer.token() == Token.LIKE) {
+            lexer.nextToken();
+            stmt.setLike(exprParser.primary());
+        }
+        return stmt;
     }
 
     public SQLSelectParser createSQLSelectParser() {
