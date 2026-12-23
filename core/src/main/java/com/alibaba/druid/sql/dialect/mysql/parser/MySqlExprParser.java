@@ -2620,10 +2620,12 @@ public class MySqlExprParser extends SQLExprParser {
                         }
                         assignItem = new SQLAssignItem(new SQLIdentifierExpr("COLLATE"), expr());
                     }
-                } else if (hash == FnvHash.Constants.CHARACTER) {
-                    // CHARACTER SET [=] charset_name
+                } else if (hash == FnvHash.Constants.CHARACTER || hash == FnvHash.Constants.CHARSET) {
+                    // CHARACTER SET or CHARSET [=] charset_name
                     lexer.nextToken();
-                    accept(Token.SET);
+                    if (hash == FnvHash.Constants.CHARACTER) {
+                        accept(Token.SET);
+                    }
                     if (lexer.token() == Token.EQ) {
                         lexer.nextToken();
                     } if (lexer.token() == Token.IDENTIFIER) {
