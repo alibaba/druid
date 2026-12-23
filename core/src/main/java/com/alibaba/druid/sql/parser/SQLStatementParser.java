@@ -4790,6 +4790,10 @@ public class SQLStatementParser extends SQLParser {
                 lexer.nextToken();
                 stmt.setCycle(Boolean.TRUE);
                 continue;
+            } else if (dbType == DbType.postgresql && lexer.nextIfIdentifier("NO")) {
+                acceptIdentifier("CYCLE");
+                stmt.setCycle(Boolean.FALSE);
+                continue;
             } else if (lexer.identifierEquals(Constants.NOCYCLE)) {
                 lexer.nextToken();
                 stmt.setCycle(Boolean.FALSE);
