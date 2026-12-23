@@ -21,6 +21,7 @@ import com.alibaba.druid.sql.ast.SQLName;
 import com.alibaba.druid.sql.ast.expr.*;
 import com.alibaba.druid.sql.ast.statement.SQLColumnDefinition;
 import com.alibaba.druid.sql.ast.statement.SQLExprTableSource;
+import com.alibaba.druid.sql.ast.statement.SQLNotNullConstraint;
 import com.alibaba.druid.sql.ast.statement.SQLSelectItem;
 import com.alibaba.druid.sql.dialect.sqlserver.ast.SQLServerOutput;
 import com.alibaba.druid.sql.dialect.sqlserver.ast.expr.SQLServerObjectReferenceExpr;
@@ -238,7 +239,7 @@ public class SQLServerExprParser extends SQLExprParser {
 
                 if (lexer.token() == Token.NULL) {
                     lexer.nextToken();
-                    column.setDefaultExpr(new SQLNullExpr());
+                    column.addConstraint(new SQLNotNullConstraint());
                 } else {
                     accept(Token.FOR);
                     acceptIdentifier("REPLICATION ");

@@ -221,15 +221,15 @@ public class SQLServerOutputVisitor extends SQLASTOutputVisitor implements SQLSe
             visitColumnDefault(x);
         }
 
-        for (SQLColumnConstraint item : x.getConstraints()) {
-            print(' ');
-            item.accept(this);
-        }
-
         final SQLColumnDefinition.Identity identity = x.getIdentity();
         if (identity != null) {
             print(' ');
             identity.accept(this);
+        }
+
+        for (SQLColumnConstraint item : x.getConstraints()) {
+            print(' ');
+            item.accept(this);
         }
 
         if (x.getEnable() != null) {
