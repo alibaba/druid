@@ -375,6 +375,10 @@ public class SQLMethodInvokeExpr extends SQLExprImpl implements SQLReplaceable, 
             x.setFrom(from.clone());
         }
 
+        if (hasFor != null) {
+            x.setFor(hasFor.clone());
+        }
+
         if (using != null) {
             x.setUsing(using.clone());
         }

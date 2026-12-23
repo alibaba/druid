@@ -1936,7 +1936,11 @@ public class SQLASTOutputVisitor extends SQLASTVisitorAdapter implements Paramet
 
         for (int i = 0, size = parameters.size(); i < size; ++i) {
             if (i != 0) {
-                print0(", ");
+                if (i == 1 && x.getFrom() != null && dbType == DbType.postgresql && "overlay".equalsIgnoreCase(function)) {
+                    print0(ucase ? " PLACING " : " placing ");
+                } else {
+                    print0(", ");
+                }
             }
             SQLExpr param = parameters.get(i);
 

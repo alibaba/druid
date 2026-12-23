@@ -1922,6 +1922,15 @@ public class SQLExprParser extends SQLParser {
             throw new ParserException("exists syntax error.");
         }
 
+        if (dbType == DbType.postgresql && lexer.identifierEquals("PLACING")
+                && "overlay".equalsIgnoreCase(methodName) && methodInvokeExpr.getArguments().size() == 1) {
+            lexer.nextToken();
+            methodInvokeExpr.addArgument(expr());
+            if (lexer.token != Token.FROM) {
+                throw new ParserException("expect FROM, " + lexer.info());
+            }
+        }
+
         if (lexer.token == Token.FROM) {
             lexer.nextToken();
             SQLExpr from = this.expr();
