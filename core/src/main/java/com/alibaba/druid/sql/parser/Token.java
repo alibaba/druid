@@ -401,6 +401,7 @@ public enum Token {
     MONKEYS_AT("@"),
     MONKEYS_AT_AT("@@"),
     POUND("#"),
+    POUNDSUB("#-"),
     POUNDGT("#>"),
     POUNDGTGT("#>>"),
     MONKEYS_AT_GT("@>"),

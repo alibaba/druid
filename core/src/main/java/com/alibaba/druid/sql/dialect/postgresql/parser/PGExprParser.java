@@ -403,6 +403,8 @@ public class PGExprParser extends SQLExprParser {
             jsonPathOp = SQLBinaryOperator.PoundGt;
         } else if (lexer.token() == Token.GTGT) {
             jsonPathOp = SQLBinaryOperator.PoundGtGt;
+        } else if (lexer.token() == Token.SUB) {
+            jsonPathOp = SQLBinaryOperator.PoundSub;
         }
 
         if (jsonPathOp == null) {
@@ -440,7 +442,7 @@ public class PGExprParser extends SQLExprParser {
             return primaryRest(array);
         }
 
-        // Handle #> and #>> JSON path operators (lexer consumes # as part of identifier)
+        // Handle #>, #>> and #- JSON path operators (lexer consumes # as part of identifier)
         {
             SQLExpr jsonPathResult = tryParseJsonPathOperator(expr);
             if (jsonPathResult != null) {
