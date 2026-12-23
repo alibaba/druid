@@ -1934,6 +1934,18 @@ public class OracleOutputVisitor extends SQLASTOutputVisitor implements OracleAS
     }
 
     @Override
+    public boolean visit(OracleAlterUserAccountStatement x) {
+        print0(ucase ? "ALTER USER " : "alter user ");
+        x.getUser().accept(this);
+        if (x.isLocked()) {
+            print0(ucase ? " ACCOUNT LOCK" : " account lock");
+        } else {
+            print0(ucase ? " ACCOUNT UNLOCK" : " account unlock");
+        }
+        return false;
+    }
+
+    @Override
     public boolean visit(OracleAlterSummaryStatement x) {
         print0(ucase ? "ALTER SUMMARY " : "alter summary ");
 

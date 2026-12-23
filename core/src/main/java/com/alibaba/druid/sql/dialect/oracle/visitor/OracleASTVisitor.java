@@ -482,6 +482,13 @@ public interface OracleASTVisitor extends SQLASTVisitor {
     default void endVisit(OracleAlterTableShrinkSpace x) {
     }
 
+    default boolean visit(OracleAlterUserAccountStatement x) {
+        return true;
+    }
+
+    default void endVisit(OracleAlterUserAccountStatement x) {
+    }
+
     default boolean visit(OracleAlterSummaryStatement x) {
         return true;
     }

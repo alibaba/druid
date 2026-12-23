@@ -1475,6 +1475,14 @@ public class OracleStatementParser extends SQLStatementParser {
         } else if (lexer.identifierEquals(FnvHash.Constants.TYPE)) {
             lexer.reset(savePoint);
             return parseAlterType();
+        } else if (lexer.nextIf(Token.USER)) {
+            SQLName user = exprParser.name();
+            acceptIdentifier("ACCOUNT");
+            boolean locked = lexer.nextIf(Token.LOCK);
+            if (!locked) {
+                acceptIdentifier("UNLOCK");
+            }
+            return new OracleAlterUserAccountStatement(user, locked);
         } else if (lexer.identifierEquals("SUMMARY")) {
             lexer.nextToken();
 
