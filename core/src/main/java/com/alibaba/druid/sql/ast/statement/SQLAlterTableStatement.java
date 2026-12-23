@@ -26,6 +26,25 @@ import java.util.List;
 
 public class SQLAlterTableStatement extends SQLStatementImpl implements SQLDDLStatement, SQLAlterStatement {
     private boolean only;
+    private Number waitSeconds;
+    private boolean noWait;
+
+    public Number getWaitSeconds() {
+        return waitSeconds;
+    }
+
+    public void setWaitSeconds(Number waitSeconds) {
+        this.waitSeconds = waitSeconds;
+    }
+
+    public boolean isNoWait() {
+        return noWait;
+    }
+
+    public void setNoWait(boolean noWait) {
+        this.noWait = noWait;
+    }
+
     private SQLExprTableSource tableSource;
     private List<SQLAlterTableItem> items = new ArrayList<SQLAlterTableItem>();
 

@@ -3466,6 +3466,12 @@ public class MySqlOutputVisitor extends SQLASTOutputVisitor implements MySqlASTV
         print0(ucase ? "TABLE " : "table ");
 
         printTableSourceExpr(x.getName());
+        if (x.isNoWait()) {
+            print0(ucase ? " NOWAIT" : " nowait");
+        } else if (x.getWaitSeconds() != null) {
+            print0(ucase ? " WAIT " : " wait ");
+            print0(x.getWaitSeconds().toString());
+        }
 
         this.indentCount++;
         if (x.getTableOptions().size() > 0) {
