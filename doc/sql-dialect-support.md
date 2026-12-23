@@ -57,6 +57,7 @@ Druid SQL 解析器当前支持 30 种数据库方言。每种方言都提供完
 #### PostgreSQL
 
 - 支持 PostgreSQL 10+ 语法
+- 列重命名可以省略 `COLUMN`，如 `ALTER TABLE products RENAME product_no TO product_number`
 - `RETURNING` 子句
 - `ON CONFLICT` (UPSERT) 语法
 - `LIMIT ... OFFSET` 分页
@@ -177,7 +178,7 @@ SchemaStatVisitor visitor = SQLUtils.createSchemaStatVisitor(DbType.oracle);
 ### Per-Dialect Highlights
 
 - **MySQL** — Full 5.x/8.x support including `SHOW`, `LIMIT`, index hints, JSON functions
-- **PostgreSQL** — `RETURNING`, `ON CONFLICT`, array types, `COPY`, window functions
+- **PostgreSQL** — `RETURNING`, `ON CONFLICT`, array types, `COPY`, window functions, column renames with or without `COLUMN`
 - **Oracle** — PL/SQL, `CONNECT BY`, `MERGE INTO`, `FLASHBACK`, package bodies
 - **SQL Server** — T-SQL, `TOP`, `WITH (NOLOCK)`, `CROSS APPLY`, CTEs
 - **ClickHouse** — Table engines, `PARTITION BY`, `SAMPLE`, ClickHouse functions

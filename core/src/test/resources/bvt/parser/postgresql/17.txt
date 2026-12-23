@@ -25,6 +25,26 @@ ALTER TABLE products RENAME COLUMN product_no TO product_number;
 ALTER TABLE products
 	RENAME COLUMN product_no TO product_number;
 ------------------------------------------------------------------------------------------------------------------------
+alter table t_user rename flag1 to flag;
+--------------------
+ALTER TABLE t_user
+	RENAME COLUMN flag1 TO flag;
+------------------------------------------------------------------------------------------------------------------------
+ALTER TABLE products RENAME "Old Flag" TO "New Flag";
+--------------------
+ALTER TABLE products
+	RENAME COLUMN "Old Flag" TO "New Flag";
+------------------------------------------------------------------------------------------------------------------------
+ALTER TABLE products RENAME type TO product_type;
+--------------------
+ALTER TABLE products
+	RENAME COLUMN type TO product_type;
+------------------------------------------------------------------------------------------------------------------------
+ALTER TABLE products RENAME CONSTRAINT old_check TO new_check;
+--------------------
+ALTER TABLE products
+	RENAME CONSTRAINT old_check TO new_check;
+------------------------------------------------------------------------------------------------------------------------
 ALTER TABLE products RENAME TO items;
 --------------------
 ALTER TABLE products
