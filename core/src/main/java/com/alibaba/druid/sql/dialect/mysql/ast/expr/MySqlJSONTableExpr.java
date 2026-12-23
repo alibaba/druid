@@ -30,6 +30,21 @@ public class MySqlJSONTableExpr extends MySqlExprImpl {
         return null;
     }
 
+    @Override
+    public MySqlJSONTableExpr clone() {
+        MySqlJSONTableExpr copy = new MySqlJSONTableExpr();
+        if (expr != null) {
+            copy.setExpr(expr.clone());
+        }
+        if (path != null) {
+            copy.setPath(path.clone());
+        }
+        for (Column column : columns) {
+            copy.addColumn(column.clone());
+        }
+        return copy;
+    }
+
     public SQLExpr getExpr() {
         return expr;
     }
@@ -82,6 +97,32 @@ public class MySqlJSONTableExpr extends MySqlExprImpl {
                 acceptChild(v, onError);
             }
             v.endVisit(this);
+        }
+
+        @Override
+        public Column clone() {
+            Column copy = new Column();
+            if (name != null) {
+                copy.setName(name.clone());
+            }
+            if (dataType != null) {
+                copy.setDataType(dataType.clone());
+            }
+            if (path != null) {
+                copy.setPath(path.clone());
+            }
+            copy.setOrdinality(ordinality);
+            copy.setExists(exists);
+            if (onError != null) {
+                copy.setOnError(onError.clone());
+            }
+            if (onEmpty != null) {
+                copy.setOnEmpty(onEmpty.clone());
+            }
+            for (Column column : nestedColumns) {
+                copy.addNestedColumn(column.clone());
+            }
+            return copy;
         }
 
         public SQLName getName() {
