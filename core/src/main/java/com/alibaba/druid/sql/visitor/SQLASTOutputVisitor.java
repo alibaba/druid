@@ -4374,6 +4374,14 @@ public class SQLASTOutputVisitor extends SQLASTVisitorAdapter implements Paramet
         if (x.isParenthesized()) {
             print('(');
         }
+        if (operator == SQLUnaryOperator.FormatJson) {
+            x.getExpr().accept(this);
+            print0(ucase ? " FORMAT JSON" : " format json");
+            if (x.isParenthesized()) {
+                print(')');
+            }
+            return false;
+        }
         print0(operator.name);
         SQLExpr expr = x.getExpr();
 

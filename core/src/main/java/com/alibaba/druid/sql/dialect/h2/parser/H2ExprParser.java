@@ -15,9 +15,12 @@
  */
 package com.alibaba.druid.sql.dialect.h2.parser;
 
+import com.alibaba.druid.sql.ast.SQLExpr;
 import com.alibaba.druid.sql.ast.expr.SQLDefaultExpr;
 import com.alibaba.druid.sql.ast.expr.SQLIdentifierExpr;
 import com.alibaba.druid.sql.ast.expr.SQLIntegerExpr;
+import com.alibaba.druid.sql.ast.expr.SQLUnaryExpr;
+import com.alibaba.druid.sql.ast.expr.SQLUnaryOperator;
 import com.alibaba.druid.sql.ast.statement.SQLColumnDefinition;
 import com.alibaba.druid.sql.parser.*;
 import com.alibaba.druid.util.FnvHash;
@@ -26,6 +29,20 @@ import java.util.Arrays;
 
 public class H2ExprParser extends SQLExprParser {
     private static final String[] AGGREGATE_FUNCTIONS;
+
+    @Override
+    public SQLExpr primaryRest(SQLExpr expr) {
+        if (lexer.identifierEquals("FORMAT")) {
+            Lexer.SavePoint mark = lexer.mark();
+            lexer.nextToken();
+            if (lexer.nextIfIdentifier("JSON")) {
+                expr = new SQLUnaryExpr(SQLUnaryOperator.FormatJson, expr);
+            } else {
+                lexer.reset(mark);
+            }
+        }
+        return super.primaryRest(expr);
+    }
     private static final long[] AGGREGATE_FUNCTIONS_CODES;
 
     static {

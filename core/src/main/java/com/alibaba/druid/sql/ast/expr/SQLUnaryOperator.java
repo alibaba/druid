@@ -27,7 +27,8 @@ public enum SQLUnaryOperator {
     NOT("NOT"),
     VARIADIC("VARIADIC"), // postgresql variadic function argument
     // Number of points in path or polygon
-    Pound("#");
+    Pound("#"),
+    FormatJson("FORMAT JSON");
 
     public final String name;
 
