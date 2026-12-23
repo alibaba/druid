@@ -201,6 +201,9 @@ public class PGLexer extends Lexer {
             } else {
                 token = Token.POUNDGT;
             }
+        } else if (ch == '-') {
+            scanChar();
+            token = Token.POUNDSUB;
         } else {
             token = Token.POUND;
         }

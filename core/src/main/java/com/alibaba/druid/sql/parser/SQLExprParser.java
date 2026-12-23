@@ -234,10 +234,13 @@ public class SQLExprParser extends SQLParser {
                 expr = bitXorRest(expr);
                 break;
             }
+            case POUNDSUB:
             case POUNDGT: {
+                SQLBinaryOperator op = lexer.token == Token.POUNDSUB
+                        ? SQLBinaryOperator.PoundSub : SQLBinaryOperator.PoundGt;
                 lexer.nextToken();
                 SQLExpr rightExp = primary();
-                expr = new SQLBinaryOpExpr(expr, SQLBinaryOperator.PoundGt, rightExp, dbType);
+                expr = new SQLBinaryOpExpr(expr, op, rightExp, dbType);
                 expr = bitXorRest(expr);
                 break;
             }

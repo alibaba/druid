@@ -37,6 +37,7 @@ public enum SQLBinaryOperator {
 
     SubGt("->", 20),
     SubGtGt("->>", 20),
+    PoundSub("#-", 20),
     PoundGt("#>", 20),
     PoundGtGt("#>>", 20),
     QuesQues("??", 20),
