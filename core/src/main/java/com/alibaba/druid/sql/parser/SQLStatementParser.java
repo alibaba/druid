@@ -3092,8 +3092,8 @@ public class SQLStatementParser extends SQLParser {
     protected SQLAlterTableItem parseAlterTableRename() {
         acceptIdentifier("RENAME");
 
-        if (lexer.token == Token.COLUMN) {
-            lexer.nextToken();
+        if (lexer.nextIf(Token.COLUMN)
+                || (dbType == DbType.postgresql && lexer.token != Token.TO && lexer.token != Token.CONSTRAINT)) {
             SQLAlterTableRenameColumn renameColumn = new SQLAlterTableRenameColumn();
             renameColumn.setColumn(this.exprParser.name());
             accept(Token.TO);
