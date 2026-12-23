@@ -25,6 +25,7 @@ import com.alibaba.druid.sql.ast.statement.SQLInsertInto;
 import com.alibaba.druid.sql.ast.statement.SQLInsertStatement;
 import com.alibaba.druid.sql.ast.statement.SQLReplaceStatement;
 import com.alibaba.druid.sql.ast.statement.SQLSelect;
+import com.alibaba.druid.sql.dialect.mysql.ast.statement.MySqlAlterTableModifyColumn;
 import com.alibaba.druid.sql.parser.Lexer;
 import com.alibaba.druid.sql.parser.ParserException;
 import com.alibaba.druid.sql.parser.SQLParserFeature;
@@ -113,6 +114,18 @@ public class H2StatementParser extends SQLStatementParser {
                 break;
             }
         }
+    }
+
+    @Override
+    protected boolean alterTableAfterNameRest(SQLAlterTableStatement stmt) {
+        if (lexer.nextIfIdentifier("MODIFY")) {
+            lexer.nextIf(Token.COLUMN);
+            MySqlAlterTableModifyColumn modify = new MySqlAlterTableModifyColumn();
+            modify.setNewColumnDefinition(exprParser.parseColumn());
+            stmt.addItem(modify);
+            return true;
+        }
+        return super.alterTableAfterNameRest(stmt);
     }
 
     @Override
