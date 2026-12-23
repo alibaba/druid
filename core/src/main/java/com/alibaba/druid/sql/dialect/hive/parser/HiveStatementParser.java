@@ -36,6 +36,20 @@ public class HiveStatementParser extends SQLStatementParser {
         dbType = DbType.hive;
     }
 
+    @Override
+    public SQLStatement parseSet() {
+        Lexer.SavePoint mark = lexer.mark();
+        accept(Token.SET);
+        if (lexer.nextIfIdentifier("ROLE") && lexer.token() != Token.EQ) {
+            SQLSetStatement stmt = new SQLSetStatement(dbType);
+            stmt.setOption(SQLSetStatement.Option.ROLE);
+            stmt.set(exprParser.name(), null);
+            return stmt;
+        }
+        lexer.reset(mark);
+        return super.parseSet();
+    }
+
     public HiveStatementParser(String sql) {
         super(new HiveExprParser(sql));
     }
