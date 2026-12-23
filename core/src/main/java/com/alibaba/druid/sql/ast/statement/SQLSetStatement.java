@@ -161,6 +161,7 @@ public class SQLSetStatement extends SQLStatementImpl {
         GLOBAL,
         SESSION,
         LOCAL,
-        PROJECT
+        PROJECT,
+        ROLE
     }
 }
