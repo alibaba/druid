@@ -266,6 +266,7 @@ public class SQLJoinTableSource extends SQLTableSourceImpl implements SQLReplace
         NATURAL_RIGHT_JOIN("NATURAL RIGHT JOIN"),
         NATURAL_INNER_JOIN("NATURAL INNER JOIN"),
         LEFT_OUTER_JOIN("LEFT JOIN"),
+        ANY_LEFT_JOIN("ANY LEFT JOIN"),
         LEFT_SEMI_JOIN("LEFT SEMI JOIN"),
         LEFT_ANTI_JOIN("LEFT ANTI JOIN"),
         ARRAY_JOIN("ARRAY JOIN"),
