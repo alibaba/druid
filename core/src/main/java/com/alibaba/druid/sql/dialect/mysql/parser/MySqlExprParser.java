@@ -561,6 +561,14 @@ public class MySqlExprParser extends SQLExprParser {
     }
 
     @Override
+    public SQLSelectItem parseSelectItem() {
+        if (lexer.token() == Token.SELECT) {
+            throw new ParserException("unexpected SELECT in select list. " + lexer.info());
+        }
+        return super.parseSelectItem();
+    }
+
+    @Override
     protected SQLExpr parseSelectItemRest(String ident, long hash_lower) {
         SQLExpr expr = null;
         if (lexer.identifierEquals(FnvHash.Constants.COLLATE)
