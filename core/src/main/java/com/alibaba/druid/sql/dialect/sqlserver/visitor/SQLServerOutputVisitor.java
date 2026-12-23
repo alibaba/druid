@@ -244,6 +244,16 @@ public class SQLServerOutputVisitor extends SQLASTOutputVisitor implements SQLSe
 
     @Override
     public boolean visit(SQLServerExecStatement x) {
+        if (x.getPrincipal() != null) {
+            print0(ucase ? "EXECUTE AS " : "execute as ");
+            if (x.isAsLogin()) {
+                print0(ucase ? "LOGIN = " : "login = ");
+            } else {
+                print0(ucase ? "USER = " : "user = ");
+            }
+            x.getPrincipal().accept(this);
+            return false;
+        }
         print0(ucase ? "EXEC " : "exec ");
 
         SQLName returnStatus = x.getReturnStatus();
