@@ -31,6 +31,7 @@ import com.alibaba.druid.sql.parser.SQLExprParser;
 import com.alibaba.druid.sql.parser.SQLParserFeature;
 import com.alibaba.druid.sql.parser.Token;
 import com.alibaba.druid.util.FnvHash;
+import org.apache.commons.lang3.tuple.Pair;
 
 import java.util.Arrays;
 
@@ -162,6 +163,36 @@ public class PGExprParser extends SQLExprParser {
     @Override
     public SQLBinaryOperator andRestGetAndOperator() {
         return SQLBinaryOperator.PG_And;
+    }
+
+    private SQLBinaryOperator nullPredicateOperator() {
+        if (dbType != DbType.postgresql || lexer.token() != Token.IDENTIFIER) {
+            return null;
+        }
+        if (lexer.identifierEquals(FnvHash.Constants.ISNULL)) {
+            return SQLBinaryOperator.Is;
+        }
+        return lexer.identifierEquals("NOTNULL") ? SQLBinaryOperator.IsNot : null;
+    }
+
+    @Override
+    public SQLExpr relationalRest(SQLExpr expr) {
+        SQLBinaryOperator op = nullPredicateOperator();
+        if (op != null) {
+            lexer.nextToken();
+            expr = new SQLBinaryOpExpr(expr, op, new SQLNullExpr(), dbType);
+        }
+        return super.relationalRest(expr);
+    }
+
+    @Override
+    protected Pair<String, SQLExpr> parseSelectItemIdentifier(SQLExpr expr) {
+        // A postfix predicate after a column name is not an implicit alias.
+        if (nullPredicateOperator() != null) {
+            expr = exprRest(expr);
+            return Pair.of(as(), expr);
+        }
+        return super.parseSelectItemIdentifier(expr);
     }
 
     @Override
