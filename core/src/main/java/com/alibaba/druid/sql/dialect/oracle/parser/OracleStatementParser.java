@@ -1290,6 +1290,19 @@ public class OracleStatementParser extends SQLStatementParser {
 
         SQLSetStatement stmt = new SQLSetStatement(dbType);
         stmt.setUseSet(true);
+        if (lexer.identifierEquals("DEFINE")) {
+            Lexer.SavePoint mark = lexer.mark();
+            lexer.nextToken();
+            boolean on = lexer.token() == Token.ON || lexer.identifierEquals("ON");
+            if (on || lexer.identifierEquals("OFF")) {
+                lexer.nextToken();
+                stmt.set(new SQLIdentifierExpr("DEFINE"), new SQLIdentifierExpr(on ? "ON" : "OFF"));
+                stmt.putAttribute("parser.set", Boolean.TRUE);
+                stmt.putAttribute("oracle.setDefine", Boolean.TRUE);
+                return stmt;
+            }
+            lexer.reset(mark);
+        }
         parseAssignItems(stmt.getItems(), stmt);
 
         stmt.putAttribute("parser.set", Boolean.TRUE);
