@@ -67,6 +67,10 @@ public class DmExprParser extends SQLExprParser {
 
     @Override
     public SQLExpr primary() {
+        if (lexer.token() == Token.PRIOR) {
+            lexer.nextToken();
+            return new SQLUnaryExpr(SQLUnaryOperator.Prior, primary());
+        }
         if (lexer.token() == Token.VALUES) {
             lexer.nextToken();
 
