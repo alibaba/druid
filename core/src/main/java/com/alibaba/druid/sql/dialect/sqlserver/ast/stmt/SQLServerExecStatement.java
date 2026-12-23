@@ -31,6 +31,27 @@ public class SQLServerExecStatement extends SQLServerStatementImpl implements SQ
     private SQLName moduleName;
     private List<SQLServerParameter> parameters = new ArrayList<SQLServerParameter>();
     private boolean recompile;
+    private SQLExpr principal;
+    private boolean asLogin;
+
+    public SQLExpr getPrincipal() {
+        return principal;
+    }
+
+    public void setPrincipal(SQLExpr principal) {
+        if (principal != null) {
+            principal.setParent(this);
+        }
+        this.principal = principal;
+    }
+
+    public boolean isAsLogin() {
+        return asLogin;
+    }
+
+    public void setAsLogin(boolean asLogin) {
+        this.asLogin = asLogin;
+    }
 
     public boolean isRecompile() {
         return recompile;
@@ -54,6 +75,7 @@ public class SQLServerExecStatement extends SQLServerStatementImpl implements SQ
 
     public void accept0(SQLServerASTVisitor visitor) {
         if (visitor.visit(this)) {
+            acceptChild(visitor, this.principal);
             acceptChild(visitor, this.returnStatus);
             acceptChild(visitor, this.moduleName);
             acceptChild(visitor, this.parameters);

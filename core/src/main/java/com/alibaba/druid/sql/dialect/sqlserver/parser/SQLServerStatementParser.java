@@ -57,6 +57,10 @@ public class SQLServerStatementParser extends SQLStatementParser {
         if (lexer.identifierEquals(FnvHash.Constants.EXEC) || lexer.identifierEquals(FnvHash.Constants.EXECUTE)) {
             lexer.nextToken();
 
+            if (lexer.token() == Token.AS) {
+                statementList.add(parseExecuteAs());
+                return true;
+            }
             SQLServerExecStatement execStmt = new SQLServerExecStatement();
             if (lexer.token() == Token.LPAREN) {
                 lexer.nextToken();
@@ -515,6 +519,28 @@ public class SQLServerStatementParser extends SQLStatementParser {
             stmt.setElseItem(elseItem);
         }
 
+        return stmt;
+    }
+
+    @Override
+    public SQLStatement parseExecute() {
+        acceptIdentifier("EXECUTE");
+        return parseExecuteAs();
+    }
+
+    private SQLServerExecStatement parseExecuteAs() {
+        accept(Token.AS);
+        SQLServerExecStatement stmt = new SQLServerExecStatement();
+        if (lexer.nextIfIdentifier("LOGIN")) {
+            stmt.setAsLogin(true);
+        } else if (!lexer.nextIf(Token.USER)) {
+            acceptIdentifier("USER");
+        }
+        accept(Token.EQ);
+        if (lexer.token() != Token.LITERAL_CHARS && lexer.token() != Token.LITERAL_NCHARS) {
+            throw new ParserException("expected principal name. " + lexer.info());
+        }
+        stmt.setPrincipal(exprParser.primary());
         return stmt;
     }
 
