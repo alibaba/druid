@@ -291,6 +291,13 @@ public interface OracleASTVisitor extends SQLASTVisitor {
     default void endVisit(OracleLockTableStatement x) {
     }
 
+    default boolean visit(OracleAlterSystemKillSessionStatement x) {
+        return true;
+    }
+
+    default void endVisit(OracleAlterSystemKillSessionStatement x) {
+    }
+
     default boolean visit(OracleAlterSessionStatement x) {
         return true;
     }

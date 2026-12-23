@@ -1299,6 +1299,17 @@ public class OracleStatementParser extends SQLStatementParser {
     public SQLStatement parserAlter() {
         Lexer.SavePoint savePoint = lexer.mark();
         accept(Token.ALTER);
+        if (lexer.nextIfIdentifier("SYSTEM")) {
+            if (!lexer.nextIf(Token.KILL)) {
+                acceptIdentifier("KILL");
+            }
+            accept(Token.SESSION);
+            if (lexer.token() != Token.LITERAL_CHARS) {
+                throw new ParserException("expected session identifier. " + lexer.info());
+            }
+            SQLExpr session = exprParser.primary();
+            return new OracleAlterSystemKillSessionStatement(session, lexer.nextIf(Token.IMMEDIATE));
+        }
         if (lexer.token() == Token.SESSION) {
             lexer.nextToken();
 

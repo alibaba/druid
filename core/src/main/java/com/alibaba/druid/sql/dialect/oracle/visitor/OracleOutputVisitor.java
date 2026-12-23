@@ -1082,6 +1082,16 @@ public class OracleOutputVisitor extends SQLASTOutputVisitor implements OracleAS
     }
 
     @Override
+    public boolean visit(OracleAlterSystemKillSessionStatement x) {
+        print0(ucase ? "ALTER SYSTEM KILL SESSION " : "alter system kill session ");
+        x.getSession().accept(this);
+        if (x.isImmediate()) {
+            print0(ucase ? " IMMEDIATE" : " immediate");
+        }
+        return false;
+    }
+
+    @Override
     public boolean visit(OracleAlterSessionStatement x) {
         print0(ucase ? "ALTER SESSION SET " : "alter session set ");
         printAndAccept(x.getItems(), ", ");
