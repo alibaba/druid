@@ -83,16 +83,13 @@ public class PGSelectParser extends SQLSelectParser {
                 if (lexer.token() == Token.ON) {
                     lexer.nextToken();
 
-                    for (; ; ) {
-                        SQLExpr expr = this.createExprParser().expr();
-                        queryBlock.getDistinctOn().add(expr);
-                        if (lexer.token() == Token.COMMA) {
-                            lexer.nextToken();
-                            continue;
-                        } else {
-                            break;
-                        }
-                    }
+                    accept(Token.LPAREN);
+                    do {
+                        SQLExpr key = exprParser.expr();
+                        key.setParent(queryBlock);
+                        queryBlock.getDistinctOn().add(key);
+                    } while (lexer.nextIf(Token.COMMA));
+                    accept(Token.RPAREN);
                 }
             } else if (lexer.token() == Token.ALL) {
                 queryBlock.setDistionOption(SQLSetQuantifier.ALL);
