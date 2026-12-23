@@ -2872,7 +2872,8 @@ public class SQLStatementParser extends SQLParser {
     }
     private void alterTableAlter(SQLAlterTableStatement stmt) {
         lexer.nextToken();
-        if (lexer.token == Token.COLUMN) {
+        if (lexer.token == Token.COLUMN
+                || (dbType == DbType.postgresql && lexer.token == Token.IDENTIFIER)) {
             SQLAlterTableAlterColumn alterColumn = parseAlterColumn();
             stmt.addItem(alterColumn);
             alterTableAlterComma();
