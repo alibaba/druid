@@ -15,6 +15,7 @@ import static com.alibaba.druid.sql.parser.DialectFeature.ParserFeature.*;
 
 public class CKLexer extends Lexer {
     static final Keywords CK_KEYWORDS;
+    int conditionalDepth;
     static final DialectFeature CK_FEATURE = new DialectFeature(
             Arrays.asList(
                     AsofJoin,
@@ -68,6 +69,14 @@ public class CKLexer extends Lexer {
         for (SQLParserFeature feature : features) {
             config(feature, true);
         }
+    }
+
+    @Override
+    protected boolean dialectFeatureEnabled(DialectFeature.LexerFeature feature) {
+        if (feature == DialectFeature.LexerFeature.NextTokenColon && conditionalDepth > 0) {
+            return true;
+        }
+        return super.dialectFeatureEnabled(feature);
     }
 
     @Override
