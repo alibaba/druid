@@ -178,7 +178,11 @@ public class MySqlOutputVisitor extends SQLASTOutputVisitor implements MySqlASTV
             if (into != null) {
                 println();
                 print0(ucase ? "INTO " : "into ");
-                printTableSource(into);
+                if (into.getExpr() instanceof SQLListExpr) {
+                    printAndAccept(((SQLListExpr) into.getExpr()).getItems(), ", ");
+                } else {
+                    printTableSource(into);
+                }
             }
         }
 
