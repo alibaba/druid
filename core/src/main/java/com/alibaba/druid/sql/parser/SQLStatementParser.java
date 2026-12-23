@@ -6950,6 +6950,29 @@ public class SQLStatementParser extends SQLParser {
             insert.setOverwrite(true);
         }
 
+        if (dbType == DbType.hive && insert.isOverwrite()
+                && (lexer.identifierEquals("DIRECTORY") || lexer.token == Token.LOCAL || lexer.identifierEquals(FnvHash.Constants.LOCAL))) {
+            // LOCAL and DIRECTORY can also be table names.
+            Lexer.SavePoint mark = lexer.mark();
+            boolean local = lexer.token == Token.LOCAL || lexer.identifierEquals(FnvHash.Constants.LOCAL);
+            if (local) {
+                lexer.nextToken();
+            }
+            if (lexer.identifierEquals("DIRECTORY")) {
+                lexer.nextToken();
+                if (lexer.token == Token.LITERAL_CHARS || lexer.token == Token.QUES) {
+                    insert.setLocal(local);
+                    insert.setDirectory(exprParser.primary());
+                    if (lexer.token == Token.ROW || lexer.identifierEquals(FnvHash.Constants.ROW)) {
+                        insert.setRowFormat(exprParser.parseRowFormat());
+                    }
+                    insert.setQuery(selectParser.select());
+                    return insert;
+                }
+            }
+            lexer.reset(mark);
+        }
+
         if (lexer.token == Token.TABLE) {
             lexer.nextToken();
         }

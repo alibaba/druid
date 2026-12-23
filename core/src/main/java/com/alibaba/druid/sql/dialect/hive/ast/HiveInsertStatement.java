@@ -2,8 +2,11 @@ package com.alibaba.druid.sql.dialect.hive.ast;
 
 import com.alibaba.druid.DbType;
 import com.alibaba.druid.sql.ast.SQLCommentHint;
+import com.alibaba.druid.sql.ast.SQLExpr;
+import com.alibaba.druid.sql.ast.SQLName;
 import com.alibaba.druid.sql.ast.SQLStatement;
 import com.alibaba.druid.sql.ast.statement.SQLAssignItem;
+import com.alibaba.druid.sql.ast.statement.SQLExternalRecordFormat;
 import com.alibaba.druid.sql.ast.statement.SQLInsertStatement;
 import com.alibaba.druid.sql.dialect.hive.visitor.HiveASTVisitor;
 import com.alibaba.druid.sql.dialect.odps.visitor.OdpsASTVisitor;
@@ -14,6 +17,9 @@ import java.util.List;
 
 public class HiveInsertStatement extends SQLInsertStatement implements SQLStatement {
     private boolean ifNotExists;
+    private SQLExpr directory;
+    private boolean local;
+    private SQLExternalRecordFormat rowFormat;
 
     public HiveInsertStatement() {
         dbType = DbType.hive;
@@ -23,6 +29,13 @@ public class HiveInsertStatement extends SQLInsertStatement implements SQLStatem
     public HiveInsertStatement clone() {
         HiveInsertStatement x = new HiveInsertStatement();
         super.cloneTo(x);
+        if (directory != null) {
+            x.setDirectory(directory.clone());
+            x.setLocal(local);
+        }
+        if (rowFormat != null) {
+            x.setRowFormat(rowFormat.clone());
+        }
         return x;
     }
 
@@ -41,6 +54,8 @@ public class HiveInsertStatement extends SQLInsertStatement implements SQLStatem
         if (visitor.visit(this)) {
             acceptChild(visitor, with);
             acceptChild(visitor, tableSource);
+            acceptChild(visitor, directory);
+            acceptChild(visitor, rowFormat);
             acceptChild(visitor, partitions);
             acceptChild(visitor, valuesList);
             acceptChild(visitor, query);
@@ -70,5 +85,40 @@ public class HiveInsertStatement extends SQLInsertStatement implements SQLStatem
 
     public void setIfNotExists(boolean ifNotExists) {
         this.ifNotExists = ifNotExists;
+    }
+
+    @Override
+    public SQLName getTableName() {
+        return directory == null ? super.getTableName() : null;
+    }
+
+    public SQLExpr getDirectory() {
+        return directory;
+    }
+
+    public void setDirectory(SQLExpr directory) {
+        if (directory != null) {
+            directory.setParent(this);
+        }
+        this.directory = directory;
+    }
+
+    public boolean isLocal() {
+        return local;
+    }
+
+    public void setLocal(boolean local) {
+        this.local = local;
+    }
+
+    public SQLExternalRecordFormat getRowFormat() {
+        return rowFormat;
+    }
+
+    public void setRowFormat(SQLExternalRecordFormat rowFormat) {
+        if (rowFormat != null) {
+            rowFormat.setParent(this);
+        }
+        this.rowFormat = rowFormat;
     }
 }
