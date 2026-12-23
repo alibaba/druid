@@ -2,6 +2,7 @@ package com.alibaba.druid.sql.dialect.sqlite.visitor;
 
 import com.alibaba.druid.DbType;
 import com.alibaba.druid.sql.ast.statement.SQLCreateTableStatement;
+import com.alibaba.druid.sql.ast.statement.SQLReplaceStatement;
 import com.alibaba.druid.sql.dialect.sqlite.SQLite;
 import com.alibaba.druid.sql.dialect.sqlite.ast.*;
 import com.alibaba.druid.sql.visitor.SQLASTOutputVisitor;
@@ -17,6 +18,25 @@ public class SQLiteOutputVisitor extends SQLASTOutputVisitor implements SQLiteAS
 
     public SQLiteOutputVisitor(StringBuilder appender, boolean parameterized) {
         super(appender, DbType.sqlite, parameterized);
+    }
+
+    @Override
+    public boolean visit(SQLReplaceStatement x) {
+        printUcase("REPLACE INTO ");
+        x.getTableSource().accept(this);
+        if (!x.getColumns().isEmpty()) {
+            print0(" (");
+            printAndAccept(x.getColumns(), ", ");
+            print(')');
+        }
+        println();
+        if (x.getQuery() != null) {
+            x.getQuery().getSubQuery().accept(this);
+        } else {
+            printUcase("VALUES ");
+            printAndAccept(x.getValuesList(), ", ");
+        }
+        return false;
     }
 
     @Override

@@ -73,12 +73,12 @@ public class SQLiteStatementParser extends SQLStatementParser {
 
     @Override
     public SQLStatement parseInsert() {
-        if (lexer.token() == Token.INSERT) {
-            lexer.nextToken();
+        boolean replace = lexer.token() == Token.REPLACE;
+        if (!replace) {
+            accept(Token.INSERT);
         }
 
-        if (lexer.token() == Token.OR) {
-            lexer.nextToken();
+        if (replace || lexer.nextIf(Token.OR)) {
             String action = lexer.stringVal().toUpperCase();
             lexer.nextToken();
 
@@ -101,6 +101,8 @@ public class SQLiteStatementParser extends SQLStatementParser {
                     SQLSelect select = this.createSQLSelectParser().select();
                     SQLQueryExpr queryExpr = new SQLQueryExpr(select);
                     stmt.setQuery(queryExpr);
+                } else {
+                    throw new com.alibaba.druid.sql.parser.ParserException("expected VALUES or SELECT. " + lexer.info());
                 }
 
                 return stmt;
@@ -121,6 +123,10 @@ public class SQLiteStatementParser extends SQLStatementParser {
 
     @Override
     public boolean parseStatementListDialect(List<SQLStatement> statementList) {
+        if (lexer.token() == Token.REPLACE) {
+            statementList.add(parseInsert());
+            return true;
+        }
         String identifier = null;
         if (lexer.token() == Token.IDENTIFIER) {
             identifier = lexer.stringVal();
