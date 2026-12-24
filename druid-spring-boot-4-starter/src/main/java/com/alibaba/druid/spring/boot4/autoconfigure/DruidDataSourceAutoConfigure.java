@@ -28,11 +28,14 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.context.properties.bind.Bindable;
+import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.env.Environment;
 
 import javax.sql.DataSource;
 
@@ -64,8 +67,12 @@ public class DruidDataSourceAutoConfigure {
     @ConditionalOnMissingBean({DruidDataSourceWrapper.class,
         DruidDataSource.class,
         DataSource.class})
-    public DruidDataSourceWrapper dataSource() {
+    public DruidDataSourceWrapper dataSource(Environment environment) {
         LOGGER.info("Init DruidDataSource");
-        return new DruidDataSourceWrapper();
+        // Bind before initialization. Rebinding a running pool on Spring Cloud refresh
+        // can reset runtime state such as the JDBC driver to null (issue #6668).
+        DruidDataSourceWrapper dataSource = new DruidDataSourceWrapper();
+        Binder.get(environment).bind("spring.datasource.druid", Bindable.ofInstance(dataSource));
+        return dataSource;
     }
 }
