@@ -1773,6 +1773,25 @@ public class OracleStatementParser extends SQLStatementParser {
                 item.setCascade(true);
             }
 
+            if (lexer.identifierEquals("KEEP")) {
+                lexer.nextToken();
+                accept(Token.INDEX);
+                item.setIndexAction(SQLAlterTableDropConstraint.IndexAction.KEEP);
+            } else if (lexer.token() == Token.DROP) {
+                Lexer.SavePoint savePoint = lexer.markOut();
+                lexer.nextToken();
+                if (lexer.token() == Token.INDEX) {
+                    lexer.nextToken();
+                    // DROP INDEX without an index name is part of DROP CONSTRAINT.
+                    if (lexer.token() == Token.EOF || lexer.token() == Token.SEMI) {
+                        item.setIndexAction(SQLAlterTableDropConstraint.IndexAction.DROP);
+                    }
+                }
+                if (item.getIndexAction() == null) {
+                    lexer.reset(savePoint);
+                }
+            }
+
             stmt.addItem(item);
         } else if (lexer.token() == Token.LPAREN) {
             lexer.nextToken();

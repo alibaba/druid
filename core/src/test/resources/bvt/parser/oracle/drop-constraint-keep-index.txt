@@ -1,0 +1,4 @@
+alter table supplier drop constraint supplier_uk cascade keep index
+---------------------------
+ALTER TABLE supplier
+	DROP CONSTRAINT supplier_uk CASCADE KEEP INDEX

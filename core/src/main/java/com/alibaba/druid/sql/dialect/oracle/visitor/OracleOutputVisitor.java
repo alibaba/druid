@@ -1216,6 +1216,17 @@ public class OracleOutputVisitor extends SQLASTOutputVisitor implements OracleAS
     }
 
     @Override
+    public boolean visit(SQLAlterTableDropConstraint x) {
+        super.visit(x);
+        if (x.getIndexAction() == SQLAlterTableDropConstraint.IndexAction.DROP) {
+            print0(ucase ? " DROP INDEX" : " drop index");
+        } else if (x.getIndexAction() == SQLAlterTableDropConstraint.IndexAction.KEEP) {
+            print0(ucase ? " KEEP INDEX" : " keep index");
+        }
+        return false;
+    }
+
+    @Override
     public boolean visit(OracleAlterTableTruncatePartition x) {
         print0(ucase ? "TRUNCATE PARTITION " : "truncate partition ");
         x.getName().accept(this);

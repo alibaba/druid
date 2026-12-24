@@ -1,0 +1,4 @@
+ALTER TABLE schema.tableName DROP CONSTRAINT constraintname DROP INDEX
+---------------------------
+ALTER TABLE schema.tableName
+	DROP CONSTRAINT constraintname DROP INDEX

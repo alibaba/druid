@@ -22,6 +22,7 @@ import com.alibaba.druid.sql.visitor.SQLASTVisitor;
 public class SQLAlterTableDropConstraint extends SQLObjectImpl implements SQLAlterTableItem {
     private boolean ifExists;
     private SQLName constraintName;
+    private IndexAction indexAction;
 
     protected boolean cascade;
     protected boolean restrict;
@@ -66,4 +67,15 @@ public class SQLAlterTableDropConstraint extends SQLObjectImpl implements SQLAlt
         this.constraintName = constraintName;
     }
 
+    public IndexAction getIndexAction() {
+        return indexAction;
+    }
+
+    public void setIndexAction(IndexAction indexAction) {
+        this.indexAction = indexAction;
+    }
+
+    public enum IndexAction {
+        DROP, KEEP
+    }
 }

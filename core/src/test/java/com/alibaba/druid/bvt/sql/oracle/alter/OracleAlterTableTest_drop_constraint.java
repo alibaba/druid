@@ -15,8 +15,11 @@
  */
 package com.alibaba.druid.bvt.sql.oracle.alter;
 
+import com.alibaba.druid.DbType;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLStatement;
+import com.alibaba.druid.sql.ast.statement.SQLAlterTableDropConstraint;
+import com.alibaba.druid.sql.ast.statement.SQLAlterTableStatement;
 import com.alibaba.druid.sql.dialect.oracle.parser.OracleStatementParser;
 import com.alibaba.druid.sql.dialect.oracle.visitor.OracleSchemaStatVisitor;
 import com.alibaba.druid.sql.parser.Token;
@@ -47,5 +50,17 @@ public class OracleAlterTableTest_drop_constraint {
 
         assertEquals(1, visitor.getTables().size());
         assertEquals(0, visitor.getColumns().size());
+    }
+
+    @Test
+    public void test_alter_constraint_drop_index() {
+        String sql = "ALTER TABLE supplier DROP CONSTRAINT supplier_uk DROP INDEX;";
+        SQLAlterTableStatement stmt = (SQLAlterTableStatement) SQLUtils.parseSingleStatement(sql, DbType.oracle);
+
+        assertEquals(1, stmt.getItems().size());
+        SQLAlterTableDropConstraint item = (SQLAlterTableDropConstraint) stmt.getItems().get(0);
+        assertEquals(SQLAlterTableDropConstraint.IndexAction.DROP, item.getIndexAction());
+        assertEquals("alter table supplier\n\tdrop constraint supplier_uk drop index;",
+                SQLUtils.toSQLString(stmt, DbType.oracle, SQLUtils.DEFAULT_LCASE_FORMAT_OPTION));
     }
 }
