@@ -21,7 +21,11 @@ import jakarta.annotation.Resource;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.ConfigurationPropertiesBean;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.cloud.context.environment.EnvironmentChangeEvent;
+import org.springframework.cloud.context.properties.ConfigurationPropertiesRebinder;
 import org.springframework.context.ApplicationContext;
+
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -47,6 +51,24 @@ public class DruidDataSourceTestCase {
         assertThat(ConfigurationPropertiesBean.get(context, dataSource, "dataSource")).isNull();
         assertThat(dataSource.getDriver()).isNotNull();
         try (var connection = dataSource.getConnection()) {
+            assertThat(connection.isValid(1)).isTrue();
+        }
+    }
+
+    @Test
+    public void testUnrelatedRefreshPreservesPhysicalConnectionCreation() throws Exception {
+        var rebinder = context.getBean(ConfigurationPropertiesRebinder.class);
+        assertThat(rebinder.getBeanNames()).isNotEmpty();
+        var driver = dataSource.getDriver();
+        assertThat(driver).isNotNull();
+        int maxActive = dataSource.getMaxActive();
+
+        context.publishEvent(new EnvironmentChangeEvent(context, Set.of("unrelated.key")));
+
+        assertThat(dataSource.getDriver()).isSameAs(driver);
+        assertThat(dataSource.getMaxActive()).isEqualTo(maxActive);
+        // Borrowing an idle connection would not exercise the JDBC driver.
+        try (var connection = dataSource.createPhysicalConnection().getPhysicalConnection()) {
             assertThat(connection.isValid(1)).isTrue();
         }
     }
