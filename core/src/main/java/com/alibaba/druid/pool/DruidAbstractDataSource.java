@@ -1688,6 +1688,9 @@ public abstract class DruidAbstractDataSource extends WrapperAdapter implements 
         Connection conn;
         if (getProxyFilters().isEmpty()) {
             Connection rawConn = getDriver().connect(url, info);
+            if (rawConn == null) {
+                return null;
+            }
             Statement stmt = rawConn.createStatement();
             conn = new DruidStatementConnection(rawConn, stmt);
         } else {
