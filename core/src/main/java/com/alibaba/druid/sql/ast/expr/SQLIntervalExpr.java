@@ -20,12 +20,14 @@ import com.alibaba.druid.sql.visitor.SQLASTVisitor;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 public class SQLIntervalExpr extends SQLExprImpl implements SQLReplaceable {
     public static final SQLDataType DATA_TYPE = new SQLDataTypeImpl("interval");
 
     private SQLExpr value;
     private SQLIntervalUnit unit;
+    private Integer precision;
 
     public SQLIntervalExpr() {
     }
@@ -41,6 +43,7 @@ public class SQLIntervalExpr extends SQLExprImpl implements SQLReplaceable {
             x.setValue(value.clone());
         }
         x.unit = unit;
+        x.precision = precision;
         return x;
     }
 
@@ -72,6 +75,14 @@ public class SQLIntervalExpr extends SQLExprImpl implements SQLReplaceable {
         this.unit = unit;
     }
 
+    public Integer getPrecision() {
+        return precision;
+    }
+
+    public void setPrecision(Integer precision) {
+        this.precision = precision;
+    }
+
     @Override
     public void output(StringBuilder buf) {
         buf.append("INTERVAL ");
@@ -79,6 +90,9 @@ public class SQLIntervalExpr extends SQLExprImpl implements SQLReplaceable {
         if (unit != null) {
             buf.append(' ');
             buf.append(unit.name());
+            if (precision != null) {
+                buf.append('(').append(precision).append(')');
+            }
         }
     }
 
@@ -102,6 +116,7 @@ public class SQLIntervalExpr extends SQLExprImpl implements SQLReplaceable {
         int result = 1;
         result = prime * result + ((unit == null) ? 0 : unit.hashCode());
         result = prime * result + ((value == null) ? 0 : value.hashCode());
+        result = prime * result + Objects.hashCode(precision);
         return result;
     }
 
@@ -117,17 +132,9 @@ public class SQLIntervalExpr extends SQLExprImpl implements SQLReplaceable {
             return false;
         }
         SQLIntervalExpr other = (SQLIntervalExpr) obj;
-        if (unit != other.unit) {
-            return false;
-        }
-        if (value == null) {
-            if (other.value != null) {
-                return false;
-            }
-        } else if (!value.equals(other.value)) {
-            return false;
-        }
-        return true;
+        return unit == other.unit
+                && Objects.equals(value, other.value)
+                && Objects.equals(precision, other.precision);
     }
 
     public SQLDataType computeDataType() {

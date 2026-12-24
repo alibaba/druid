@@ -1579,6 +1579,11 @@ public class SQLExprParser extends SQLParser {
         SQLIntervalExpr intervalExpr = new SQLIntervalExpr();
         intervalExpr.setValue(value);
         intervalExpr.setUnit(SQLIntervalUnit.of(unit));
+        if (dbType == DbType.blink && lexer.token == Token.LPAREN) {
+            lexer.nextToken();
+            intervalExpr.setPrecision(acceptInteger());
+            accept(Token.RPAREN);
+        }
 
         return intervalExpr;
     }
