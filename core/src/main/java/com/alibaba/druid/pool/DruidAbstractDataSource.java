@@ -1688,8 +1688,19 @@ public abstract class DruidAbstractDataSource extends WrapperAdapter implements 
         Connection conn;
         if (getProxyFilters().isEmpty()) {
             Connection rawConn = getDriver().connect(url, info);
-            Statement stmt = rawConn.createStatement();
-            conn = new DruidStatementConnection(rawConn, stmt);
+            try {
+                Statement stmt = rawConn.createStatement();
+                conn = new DruidStatementConnection(rawConn, stmt);
+            } catch (SQLException | RuntimeException | Error failure) {
+                try {
+                    rawConn.close();
+                } catch (Throwable closeFailure) {
+                    if (closeFailure != failure) {
+                        failure.addSuppressed(closeFailure);
+                    }
+                }
+                throw failure;
+            }
         } else {
             FilterChainImpl filterChain = createChain();
             conn = filterChain.connection_connect(info);

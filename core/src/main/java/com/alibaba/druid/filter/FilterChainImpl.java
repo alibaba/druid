@@ -135,9 +135,20 @@ public class FilterChainImpl implements FilterChain {
             return null;
         }
 
-        Statement stmt = nativeConnection.createStatement();
-        Connection conn = new DruidStatementConnection(nativeConnection, stmt);
-        return new ConnectionProxyImpl(dataSource, conn, info, dataSource.createConnectionId());
+        try {
+            Statement stmt = nativeConnection.createStatement();
+            Connection conn = new DruidStatementConnection(nativeConnection, stmt);
+            return new ConnectionProxyImpl(dataSource, conn, info, dataSource.createConnectionId());
+        } catch (SQLException | RuntimeException | Error failure) {
+            try {
+                nativeConnection.close();
+            } catch (Throwable closeFailure) {
+                if (closeFailure != failure) {
+                    failure.addSuppressed(closeFailure);
+                }
+            }
+            throw failure;
+        }
     }
 
     @Override
