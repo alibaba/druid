@@ -9583,6 +9583,11 @@ public class SQLASTOutputVisitor extends SQLASTVisitorAdapter implements Paramet
         if (unit != null) {
             print(' ');
             print0(ucase ? unit.name : unit.nameLCase);
+            if (x.getPrecision() != null) {
+                print('(');
+                print(x.getPrecision().intValue());
+                print(')');
+            }
         }
         return false;
     }
