@@ -61,6 +61,10 @@ public interface DruidAbstractDataSourceMBean {
 
     int getTransactionQueryTimeout();
 
+    int getConnectTimeout();
+
+    int getSocketTimeout();
+
     String getValidationQuery();
 
     int getValidationQueryTimeout();
