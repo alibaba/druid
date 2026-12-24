@@ -49,6 +49,11 @@ public class OracleSQLParserResourceTest {
         exec_test("bvt/parser/oracle/drop-constraint-index.txt");
     }
 
+    @Test
+    public void test_drop_constraint_cascade_keep_index() throws Exception {
+        exec_test("bvt/parser/oracle/drop-constraint-keep-index.txt");
+    }
+
     public void exec_test(String resource) throws Exception {
         System.out.println(resource);
         InputStream is = null;
