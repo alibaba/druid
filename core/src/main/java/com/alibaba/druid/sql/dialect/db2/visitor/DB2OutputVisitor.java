@@ -269,8 +269,13 @@ public class DB2OutputVisitor extends SQLASTOutputVisitor implements DB2ASTVisit
 
     @Override
     public boolean visit(SQLAlterTableAddColumn x) {
-        print0(ucase ? "ADD COLUMNS " : "add columns ");
-        printAndAccept(x.getColumns(), ", ");
+        for (int i = 0; i < x.getColumns().size(); ++i) {
+            if (i != 0) {
+                println();
+            }
+            print0(ucase ? "ADD COLUMN " : "add column ");
+            x.getColumns().get(i).accept(this);
+        }
         return false;
     }
 }
