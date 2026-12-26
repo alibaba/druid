@@ -25,3 +25,11 @@ DROP SCHEMA IF EXISTS abc1 CASCADE
 TRUNCATE abc IMMEDIATE
 --------------------
 TRUNCATE TABLE abc IMMEDIATE
+------------------------------------------------------------------------------------------------------------------------
+CREATE TABLE TRACE_LOG_BK AS (SELECT * FROM TRACE_LOG) DEFINITION ONLY
+--------------------
+CREATE TABLE TRACE_LOG_BK
+AS
+(SELECT *
+FROM TRACE_LOG)
+WITH NO DATA

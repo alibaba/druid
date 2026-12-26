@@ -97,7 +97,10 @@ public class DB2CreateTableParser extends SQLCreateTableParser {
     public void createTableAfterQuery(SQLCreateTableStatement stmt) {
         Token token = lexer.token();
         if (token != Token.EOF) {
-            if (lexer.nextIf(Token.WITH)) {
+            if (lexer.nextIfIdentifier("DEFINITION")) {
+                accept(Token.ONLY);
+                ((DB2CreateTableStatement) stmt).setWithNoData(true);
+            } else if (lexer.nextIf(Token.WITH)) {
                 if (lexer.nextIfIdentifier("NO")) {
                     acceptIdentifier("DATA");
                     ((DB2CreateTableStatement) stmt).setWithNoData(true);
