@@ -37,6 +37,7 @@ import org.apache.commons.lang3.tuple.Pair;
 import java.sql.Types;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 
 public class MySqlExprParser extends SQLExprParser {
     public static final String[] AGGREGATE_FUNCTIONS;
@@ -1602,7 +1603,7 @@ public class MySqlExprParser extends SQLExprParser {
         }
 
         String unitVal = lexer.stringVal();
-        SQLIntervalUnit unit = SQLIntervalUnit.valueOf(unitVal.toUpperCase());
+        SQLIntervalUnit unit = SQLIntervalUnit.valueOf(unitVal.toUpperCase(Locale.ROOT));
         lexer.nextToken();
 
         accept(Token.FROM);
@@ -1644,7 +1645,7 @@ public class MySqlExprParser extends SQLExprParser {
 
                 SQLIntervalExpr intervalExpr = new SQLIntervalExpr();
                 intervalExpr.setValue(value);
-                intervalExpr.setUnit(SQLIntervalUnit.valueOf(unit.toUpperCase()));
+                intervalExpr.setUnit(SQLIntervalUnit.valueOf(unit.toUpperCase(Locale.ROOT)));
                 return intervalExpr;
             } else {
                 return primaryRest(methodInvokeExpr);
@@ -1662,7 +1663,7 @@ public class MySqlExprParser extends SQLExprParser {
             long unitHash = lexer.hashLCase();
             lexer.nextToken();
 
-            intervalUnit = SQLIntervalUnit.valueOf(unit.toUpperCase());
+            intervalUnit = SQLIntervalUnit.valueOf(unit.toUpperCase(Locale.ROOT));
             if (lexer.token() == Token.TO) {
                 lexer.nextToken();
                 if (unitHash == FnvHash.Constants.YEAR) {
