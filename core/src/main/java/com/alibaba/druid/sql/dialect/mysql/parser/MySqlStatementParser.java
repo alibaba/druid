@@ -35,6 +35,7 @@ import com.alibaba.druid.util.StringUtils;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import static com.alibaba.druid.sql.parser.Token.*;
 import static com.alibaba.druid.sql.parser.Token.ALTER;
@@ -5759,7 +5760,7 @@ public class MySqlStatementParser extends SQLStatementParser {
 
             SQLIntervalExpr intervalExpr = new SQLIntervalExpr();
             intervalExpr.setValue(value);
-            intervalExpr.setUnit(SQLIntervalUnit.valueOf(unit.toUpperCase()));
+            intervalExpr.setUnit(SQLIntervalUnit.valueOf(unit.toUpperCase(Locale.ROOT)));
 
             schedule.setEvery(intervalExpr);
         }

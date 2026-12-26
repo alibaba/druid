@@ -4,6 +4,8 @@ import com.alibaba.druid.DruidRuntimeException;
 import com.alibaba.druid.sql.ast.SQLExpr;
 import com.alibaba.druid.sql.dialect.mysql.visitor.MySqlASTVisitor;
 
+import java.util.Locale;
+
 public class MySqlXAStatement extends MySqlStatementImpl {
     private XAType type;
     private SQLExpr id;
@@ -48,7 +50,7 @@ public class MySqlXAStatement extends MySqlStatementImpl {
                 return null;
             }
 
-            switch (typeStr.toUpperCase()) {
+            switch (typeStr.toUpperCase(Locale.ROOT)) {
                 case "START":
                     return XAType.START;
                 case "BEGIN":
