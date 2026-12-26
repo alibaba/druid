@@ -16,14 +16,26 @@
 package com.alibaba.druid.sql.dialect.sqlserver.parser;
 
 import com.alibaba.druid.sql.ast.SQLExpr;
+import com.alibaba.druid.sql.ast.SQLName;
 import com.alibaba.druid.sql.ast.SQLObject;
 import com.alibaba.druid.sql.ast.SQLSetQuantifier;
 import com.alibaba.druid.sql.ast.SQLTop;
+import com.alibaba.druid.sql.ast.expr.SQLIdentifierExpr;
 import com.alibaba.druid.sql.ast.statement.*;
 import com.alibaba.druid.sql.dialect.sqlserver.ast.SQLServerSelectQueryBlock;
 import com.alibaba.druid.sql.parser.*;
 
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Set;
+
 public class SQLServerSelectParser extends SQLSelectParser {
+    private static final Set<String> STANDALONE_TABLE_HINTS = new HashSet<>(Arrays.asList(
+            "NOLOCK", "READUNCOMMITTED", "UPDLOCK", "REPEATABLEREAD", "SERIALIZABLE",
+            "READCOMMITTED", "TABLOCK", "TABLOCKX", "PAGLOCK", "ROWLOCK", "NOWAIT",
+            "READPAST", "XLOCK", "SNAPSHOT", "NOEXPAND"));
+
     public SQLServerSelectParser(String sql) {
         super(new SQLServerExprParser(sql));
     }
@@ -174,16 +186,39 @@ public class SQLServerSelectParser extends SQLSelectParser {
         return new SQLServerExprParser(lexer);
     }
 
+    @Override
+    protected void parseTableAliasRest(SQLTableSource tableSource) {
+        if (lexer.token() != Token.LPAREN || !(tableSource instanceof SQLExprTableSource)
+                || !(((SQLExprTableSource) tableSource).getExpr() instanceof SQLName)) {
+            return;
+        }
+
+        Lexer.SavePoint mark = lexer.mark();
+        lexer.nextToken();
+        if (lexer.token() == Token.IDENTIFIER && STANDALONE_TABLE_HINTS.contains(lexer.stringVal().toUpperCase(Locale.ROOT))) {
+            String name = lexer.stringVal();
+            lexer.nextToken();
+            if (lexer.nextIf(Token.RPAREN)) {
+                addTableHint(tableSource, new SQLIdentifierExpr(name));
+                return;
+            }
+        }
+        lexer.reset(mark);
+    }
+
+    private void addTableHint(SQLTableSource tableSource, SQLExpr expr) {
+        SQLExprHint hint = new SQLExprHint(expr);
+        hint.setParent(tableSource);
+        tableSource.getHints().add(hint);
+    }
+
     public SQLTableSource parseTableSourceRest(SQLTableSource tableSource) {
         if (lexer.token() == Token.WITH) {
             lexer.nextToken();
             accept(Token.LPAREN);
 
             for (; ; ) {
-                SQLExpr expr = this.expr();
-                SQLExprHint hint = new SQLExprHint(expr);
-                hint.setParent(tableSource);
-                tableSource.getHints().add(hint);
+                addTableHint(tableSource, this.expr());
                 if (lexer.token() == Token.COMMA) {
                     lexer.nextToken();
                     continue;

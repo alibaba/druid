@@ -1598,6 +1598,9 @@ public class SQLSelectParser extends SQLParser {
     }
     protected void parseJoinHint(SQLJoinTableSource join){}
 
+    protected void parseTableAliasRest(SQLTableSource tableSource) {
+    }
+
     public SQLTableSource parseTableSourceRest(SQLTableSource tableSource) {
         parseTableSourceSample(tableSource);
         if (lexer.hasComment()
@@ -1670,6 +1673,7 @@ public class SQLSelectParser extends SQLParser {
                                 lexer.nextToken();
                             }
 
+                            parseTableAliasRest(tableSource);
                             if ((tableSource instanceof SQLValuesTableSource)
                                     && ((SQLValuesTableSource) tableSource).getColumns().isEmpty()) {
                                 SQLValuesTableSource values = (SQLValuesTableSource) tableSource;
@@ -2035,6 +2039,7 @@ public class SQLSelectParser extends SQLParser {
                         rightTableSource.addAfterComment(lexer.readAndResetComments());
                     }
 
+                    parseTableAliasRest(rightTableSource);
                     if (lexer.token == Token.LPAREN) {
                         if (rightTableSource instanceof SQLSubqueryTableSource) {
                             lexer.nextToken();
