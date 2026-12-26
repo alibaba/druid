@@ -471,6 +471,30 @@ select count(*) from t1 WITH(NOLOCK)
 SELECT count(*)
 FROM t1 WITH (NOLOCK)
 ------------------------------------------------------------------------------------------------------------------------
+SELECT a.* FROM account a (nolock) LEFT JOIN hospital h (nolock) ON a.id = h.hospcode
+--------------------
+SELECT a.*
+FROM account a WITH (nolock)
+	LEFT JOIN hospital h WITH (nolock) ON a.id = h.hospcode
+------------------------------------------------------------------------------------------------------------------------
+SELECT a.id FROM dbo.account AS a (UPDLOCK) WHERE a.id = 1
+--------------------
+SELECT a.id
+FROM dbo.account a WITH (UPDLOCK)
+WHERE a.id = 1
+------------------------------------------------------------------------------------------------------------------------
+SELECT * FROM (SELECT 1 AS id) t (nolock)
+--------------------
+SELECT *
+FROM (
+	SELECT 1 AS id
+) AS t (nolock)
+------------------------------------------------------------------------------------------------------------------------
+SELECT * FROM dbo.fn(nolock) f
+--------------------
+SELECT *
+FROM dbo.fn(nolock) f
+------------------------------------------------------------------------------------------------------------------------
 select count(*) from t1 WITH(READPAST) 
 --------------------
 SELECT count(*)
