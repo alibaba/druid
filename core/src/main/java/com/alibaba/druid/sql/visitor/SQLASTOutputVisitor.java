@@ -1336,6 +1336,13 @@ public class SQLASTOutputVisitor extends SQLASTVisitorAdapter implements Paramet
                 }
                 printExpr(arguments.get(i), false);
             }
+            if (x instanceof SQLCharacterDataType) {
+                String unit = ((SQLCharacterDataType) x).getCharType();
+                if (unit != null) {
+                    print(' ');
+                    print0(unit);
+                }
+            }
             print(')');
         }
 

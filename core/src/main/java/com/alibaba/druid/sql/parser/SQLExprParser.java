@@ -4433,9 +4433,7 @@ public class SQLExprParser extends SQLParser {
                 if (typeNameHashCode == FnvHash.Constants.ENUM) {
                     exprList(charType.getArguments(), charType);
                 } else {
-                    SQLExpr arg = this.expr();
-                    arg.setParent(charType);
-                    charType.addArgument(arg);
+                    parseCharTypeLength(charType);
                 }
                 accept(Token.RPAREN);
             }
@@ -4722,6 +4720,10 @@ public class SQLExprParser extends SQLParser {
                 || hash == FnvHash.Constants.LONGTEXT
                 || hash == FnvHash.Constants.STRING
                 || hash == FnvHash.Constants.ENUM;
+    }
+
+    protected void parseCharTypeLength(SQLCharacterDataType charType) {
+        charType.addArgument(expr());
     }
 
     protected SQLDataType parseCharTypeRest(SQLCharacterDataType charType) {
