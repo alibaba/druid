@@ -19,6 +19,7 @@ import com.alibaba.druid.DbType;
 import com.alibaba.druid.sql.ast.SQLExpr;
 import com.alibaba.druid.sql.ast.SQLName;
 import com.alibaba.druid.sql.ast.expr.*;
+import com.alibaba.druid.sql.ast.statement.SQLCharacterDataType;
 import com.alibaba.druid.sql.ast.statement.SQLColumnDefinition;
 import com.alibaba.druid.sql.parser.*;
 import com.alibaba.druid.util.FnvHash;
@@ -58,6 +59,22 @@ public class DB2ExprParser extends SQLExprParser {
         this.aggregateFunctions = AGGREGATE_FUNCTIONS;
         this.aggregateFunctionHashCodes = AGGREGATE_FUNCTIONS_CODES;
         this.dbType = DbType.db2;
+    }
+
+    @Override
+    protected void parseCharTypeLength(SQLCharacterDataType charType) {
+        super.parseCharTypeLength(charType);
+        long name = charType.nameHashCode64();
+        if (name != FnvHash.Constants.CHAR && name != FnvHash.Constants.VARCHAR) {
+            return;
+        }
+        if (lexer.identifierEquals("OCTETS")) {
+            charType.setCharType("OCTETS");
+            lexer.nextToken();
+        } else if (lexer.identifierEquals("CODEUNITS32")) {
+            charType.setCharType("CODEUNITS32");
+            lexer.nextToken();
+        }
     }
 
     public SQLExpr primaryRest(SQLExpr expr) {
