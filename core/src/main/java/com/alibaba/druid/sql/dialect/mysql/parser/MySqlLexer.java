@@ -723,6 +723,73 @@ public class MySqlLexer extends Lexer {
         }
     }
 
+    // Whitelist for executable comment content, mirroring the hint whitelist
+    // in WallVisitorUtils.check(SQLCommentHint) plus the mysqldump DDL
+    // fragments that legitimately appear in /*! ... */. Anything else is SQL
+    // the server would execute in a position the AST does not represent
+    // (for example a column, an OR condition or a UNION), so the wall
+    // rejects it instead of validating a different statement than MySQL runs.
+    static boolean isWhiteExecutableComment(String text, Token lastToken) {
+        if (text == null) {
+            return true;
+        }
+        text = text.trim();
+        int pos = 0;
+        while (pos < text.length() && text.charAt(pos) >= '0' && text.charAt(pos) <= '9') {
+            pos++;
+        }
+        if (pos == 5) {
+            // /*!50000 ... */ version condition
+            text = text.substring(5).trim();
+        }
+        text = text.toUpperCase();
+        if (text.length() == 0) {
+            return true;
+        }
+        String[] whiteHints = {"LOCAL", "TEMPORARY", "SQL_NO_CACHE", "SQL_CACHE", "HIGH_PRIORITY",
+                "LOW_PRIORITY", "STRAIGHT_JOIN", "SQL_BUFFER_RESULT", "SQL_BIG_RESULT", "SQL_SMALL_RESULT", "DELAYED"};
+        for (String hint : whiteHints) {
+            if (text.equals(hint)) {
+                return true;
+            }
+        }
+        if (text.startsWith("FORCE INDEX") || text.startsWith("IGNORE INDEX")) {
+            return true;
+        }
+        boolean boundary = lastToken == null || lastToken == Token.SEMI;
+        if (boundary) {
+            // Standalone mysqldump fragments. A following statement is parsed
+            // and checked on its own, so only a fragment that could smuggle
+            // an extra statement or prefix the next one with DML is denied.
+            if (text.startsWith("CREATE PROCEDURE") || text.startsWith("CREATE FUNCTION")
+                    || text.startsWith("CREATE TRIGGER") || text.startsWith("CREATE EVENT")
+                    || text.startsWith("CREATE DEFINER")) {
+                return true;
+            }
+            if (text.indexOf(';') != -1) {
+                return false;
+            }
+            String[] dml = {"SELECT", "INSERT", "UPDATE", "DELETE", "REPLACE", "UNION", "WITH"};
+            for (String keyword : dml) {
+                if (text.startsWith(keyword)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        if (text.indexOf(';') != -1) {
+            return false;
+        }
+        String[] prefixes = {"SET ", "SET\t", "CREATE ", "ALTER ", "ENGINE", "CHARACTER SET",
+                "COLLATE", "EXTENDED", "WITH CONSISTENT SNAPSHOT", "INVISIBLE", ",SQL_MODE", ", SQL_MODE"};
+        for (String prefix : prefixes) {
+            if (text.startsWith(prefix)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public void scanComment() {
         Token lastToken = this.token;
 
@@ -775,8 +842,12 @@ public class MySqlLexer extends Lexer {
             }
 
             boolean isHint = false;
+            // MySQL executable comment /*! ... */ and MariaDB /*M! ... */:
+            // the server executes the content, it is not a plain comment.
+            boolean isExecutableComment = ch == '!'
+                    || ((ch == 'M' || ch == 'm') && charAt(pos + 1) == '!');
             int startHintSp = bufPos + 1;
-            if (ch == '!' //
+            if (isExecutableComment //
                     || ch == '+' // oceanbase hints
 
                     || ((ch == 'T' && //TDDL hint
@@ -788,6 +859,12 @@ public class MySqlLexer extends Lexer {
                 isHint = true;
                 scanChar();
                 bufPos++;
+                if (isExecutableComment && ch == '!') {
+                    // MariaDB /*M! ... */: also consume the '!'
+                    scanChar();
+                    bufPos++;
+                    startHintSp = bufPos + 1;
+                }
             }
 
             int starIndex = pos;
@@ -837,6 +914,14 @@ public class MySqlLexer extends Lexer {
             ch = charAt(pos);
 
             endOfComment = isEOF();
+
+            if (isExecutableComment
+                    && isEnabled(SQLParserFeature.StrictExecutableCommentForWall)
+                    && !isWhiteExecutableComment(stringVal, lastToken)) {
+                // Content MySQL/MariaDB would execute must not hide from
+                // wall checks inside a comment the AST never sees.
+                throw new NotAllowCommentException();
+            }
 
             if (commentHandler != null
                     && commentHandler.handle(lastToken, stringVal)) {
