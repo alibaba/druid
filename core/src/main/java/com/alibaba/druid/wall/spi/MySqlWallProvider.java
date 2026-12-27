@@ -41,7 +41,8 @@ public class MySqlWallProvider extends WallProvider {
         return new MySqlStatementParser(
                 sql,
                 SQLParserFeature.EnableSQLBinaryOpExprGroup,
-                SQLParserFeature.StrictForWall
+                SQLParserFeature.StrictForWall,
+                SQLParserFeature.StrictExecutableCommentForWall
         );
     }
 
