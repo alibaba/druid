@@ -54,7 +54,12 @@ public enum SQLParserFeature {
     Presto,
     MySQLSupportStandardComment,
 
-    Template;
+    Template,
+
+    // Reject MySQL/MariaDB executable comments (/*! ... */, /*M! ... */) whose
+    // content is not a known hint/DDL fragment. Used by the wall so that SQL
+    // MySQL would execute inside such a comment cannot hide from the AST.
+    StrictExecutableCommentForWall;
 
     SQLParserFeature() {
         mask = (1 << ordinal());
