@@ -340,6 +340,9 @@ public class PGExprParser extends SQLExprParser {
                     createSelectParser()
                             .select());
             return queryExpr;
+        } else if (lexer.token() == Token.FIRST) {
+            // FIRST is a non-reserved identifier in expressions, e.g. TimescaleDB's first(value, time).
+            lexer.setToken(Token.IDENTIFIER);
         }
 
         return super.primary();

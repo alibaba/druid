@@ -3,3 +3,18 @@ select * from com_demo order by sex asc nulls first
 SELECT *
 FROM com_demo
 ORDER BY sex ASC NULLS FIRST
+------------------------------------------------------------------------------------------------------------------------
+select symbol, FIRST(open, time) as open, LAST(close, time) as close from stocks
+group by symbol order by symbol nulls first fetch first 5 rows only
+--------------------
+SELECT symbol, FIRST(open, time) AS open
+	, LAST(close, time) AS close
+FROM stocks
+GROUP BY symbol
+ORDER BY symbol NULLS FIRST
+FETCH FIRST 5 ROWS ONLY
+------------------------------------------------------------------------------------------------------------------------
+select first from stocks
+--------------------
+SELECT first
+FROM stocks
