@@ -57,6 +57,8 @@ public class SchemaStatVisitor extends SQLASTVisitorAdapter {
 
     private Mode mode;
 
+    private LogicalGroup logicalGroup;
+
     protected DbType dbType;
 
     public SchemaStatVisitor() {
@@ -661,11 +663,7 @@ public class SchemaStatVisitor extends SQLASTVisitorAdapter {
         if ((op == SQLBinaryOperator.BooleanAnd || op == SQLBinaryOperator.BooleanOr)
                 && left instanceof SQLBinaryOpExpr
                 && ((SQLBinaryOpExpr) left).getOperator() == op) {
-            List<SQLExpr> groupList = SQLBinaryOpExpr.split(x, op);
-            for (int i = 0; i < groupList.size(); i++) {
-                SQLExpr item = groupList.get(i);
-                item.accept(this);
-            }
+            visitLogicalGroup(x, false);
             return false;
         }
 
@@ -706,19 +704,9 @@ public class SchemaStatVisitor extends SQLASTVisitorAdapter {
 
                 handleRelationship(left, op.name, right);
                 break;
-            case BooleanOr: {
-                List<SQLExpr> list = SQLBinaryOpExpr.split(x, op);
-
-                for (SQLExpr item : list) {
-                    if (item instanceof SQLBinaryOpExpr) {
-                        visit((SQLBinaryOpExpr) item);
-                    } else {
-                        item.accept(this);
-                    }
-                }
-
+            case BooleanOr:
+                visitLogicalGroup(x, true);
                 return false;
-            }
             case Modulus:
                 if (right instanceof SQLIdentifierExpr) {
                     long hashCode64 = ((SQLIdentifierExpr) right).hashCode64();
@@ -740,6 +728,45 @@ public class SchemaStatVisitor extends SQLASTVisitorAdapter {
         statExpr(right);
 
         return false;
+    }
+
+    private static final class LogicalGroup {
+        final LogicalGroup outer;
+        final SQLBinaryOpExpr root;
+        SQLExpr item;
+
+        LogicalGroup(LogicalGroup outer, SQLBinaryOpExpr root) {
+            this.outer = outer;
+            this.root = root;
+        }
+    }
+
+    private void visitLogicalGroup(SQLBinaryOpExpr root, boolean visitBinaryDirectly) {
+        LogicalGroup group = new LogicalGroup(logicalGroup, root);
+        logicalGroup = group;
+        try {
+            for (SQLExpr item : SQLBinaryOpExpr.split(root)) {
+                group.item = item;
+                if (visitBinaryDirectly && item instanceof SQLBinaryOpExpr) {
+                    visit((SQLBinaryOpExpr) item);
+                } else {
+                    item.accept(this);
+                }
+            }
+        } finally {
+            logicalGroup = group.outer;
+        }
+    }
+
+    private SQLObject columnParent(SQLObject node) {
+        // split flattens only nodes with the same logical operator. For clause lookup we can
+        // skip those nodes without changing AST parent pointers or spending the depth budget.
+        for (LogicalGroup group = logicalGroup; group != null; group = group.outer) {
+            if (node == group.item) {
+                return group.root;
+            }
+        }
+        return node.getParent();
     }
 
     protected void handleRelationship(SQLExpr left, String operator, SQLExpr right) {
@@ -1667,7 +1694,7 @@ public class SchemaStatVisitor extends SQLASTVisitorAdapter {
     }
 
     private boolean isParentSelectItem(SQLObject parent) {
-        for (int i = 0; parent != null; parent = parent.getParent(), ++i) {
+        for (int i = 0; parent != null; parent = columnParent(parent), ++i) {
             if (i > 100) {
                 break;
             }
@@ -1684,7 +1711,7 @@ public class SchemaStatVisitor extends SQLASTVisitorAdapter {
     }
 
     private boolean isParentGroupBy(SQLObject parent) {
-        for (; parent != null; parent = parent.getParent()) {
+        for (; parent != null; parent = columnParent(parent)) {
             if (parent instanceof SQLSelectItem) {
                 return false;
             }
@@ -1699,7 +1726,7 @@ public class SchemaStatVisitor extends SQLASTVisitorAdapter {
     private void setColumn(SQLExpr x, Column column) {
         SQLObject current = x;
         for (int i = 0; i < 100; ++i) {
-            SQLObject parent = current.getParent();
+            SQLObject parent = columnParent(current);
 
             if (parent == null) {
                 break;
